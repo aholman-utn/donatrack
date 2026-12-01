@@ -36,6 +36,17 @@ public interface DonanteRepository extends JpaRepository<Donante, Long> {
     List<Donante> findByEmailFragment(@Param("fragmento") String fragmento, Pageable pagina);
 
     @Query("""
+            SELECT d FROM Donante d JOIN d.persona p
+            WHERE (TYPE(p) = PersonaHumana AND
+                    LOCATE(LOWER(:fragmento), LOWER(CONCAT(TREAT(p AS PersonaHumana).nombre,
+                        CONCAT(' ', TREAT(p AS PersonaHumana).apellido)))) > 0)
+                OR (TYPE(p) = PersonaJuridica AND
+                    LOCATE(LOWER(:fragmento), LOWER(TREAT(p AS PersonaJuridica).razonSocial)) > 0)
+            ORDER BY d.id
+            """)
+    List<Donante> findByNombreFragment(@Param("fragmento") String fragmento, Pageable pagina);
+
+    @Query("""
             SELECT d FROM Donante d JOIN TREAT(d.persona AS PersonaHumana) p
             WHERE LOCATE(:dni, REPLACE(REPLACE(REPLACE(p.nroDocumento, '.', ''), ' ', ''), '-', '')) > 0
             ORDER BY d.id

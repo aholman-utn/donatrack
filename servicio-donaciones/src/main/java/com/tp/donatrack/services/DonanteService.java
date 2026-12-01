@@ -122,9 +122,10 @@ public class DonanteService {
     }
 
     // READ
-    public List<Donante> listarTodos() {
-        // Limita la consulta en la base de datos para no cargar toda la tabla.
-        return donanteRepository.findAll(PageRequest.of(0, 100, Sort.by("id")))
+    public List<Donante> listarTodos(int pagina) {
+        // Las páginas expuestas por la API empiezan en 1; PageRequest empieza en 0.
+        int paginaIndexada = Math.max(1, pagina) - 1;
+        return donanteRepository.findAll(PageRequest.of(paginaIndexada, 50, Sort.by("id")))
                 .getContent();
     }
 
@@ -152,6 +153,10 @@ public class DonanteService {
 
     public List<Donante> buscarPorCorreo(String email) {
         return donanteRepository.findByEmailFragment(email, RESULTADOS_BUSQUEDA);
+    }
+
+    public List<Donante> buscarPorNombre(String nombre) {
+        return donanteRepository.findByNombreFragment(nombre, RESULTADOS_BUSQUEDA);
     }
 
     public List<Donante> buscarPorDni(String dni) {

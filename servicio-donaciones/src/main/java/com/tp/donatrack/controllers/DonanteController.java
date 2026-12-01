@@ -40,8 +40,9 @@ public class DonanteController {
 
     // GET /donantes → listar todos
     @GetMapping
-    public ResponseEntity<List<Donante>> listarTodos() {
-        return ResponseEntity.ok(donanteService.listarTodos());
+    public ResponseEntity<List<Donante>> listarTodos(
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina) {
+        return ResponseEntity.ok(donanteService.listarTodos(pagina));
     }
 
     // GET /donantes/{email} → busca un donante por email
@@ -55,13 +56,23 @@ public class DonanteController {
         return ResponseEntity.ok(donante);
     }
 
-    @GetMapping("/buscar")
+    @GetMapping({"/buscar", "/buscar/email"})
     public ResponseEntity<List<DonanteEncontrado>> buscarPorCorreo(@RequestParam String email) {
         String correo = email.strip();
-        if (!correo.matches("\\S{3,254}")) {
+        if (!correo.matches("\\S{2,254}")) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(donanteService.buscarPorCorreo(correo).stream()
+                .map(DonanteEncontrado::desde).toList());
+    }
+
+    @GetMapping("/buscar/nombre")
+    public ResponseEntity<List<DonanteEncontrado>> buscarPorNombre(@RequestParam String nombre) {
+        String fragmento = nombre.strip();
+        if (!fragmento.matches(".{2,254}")) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(donanteService.buscarPorNombre(fragmento).stream()
                 .map(DonanteEncontrado::desde).toList());
     }
 
