@@ -5,6 +5,8 @@ import com.tp.donatrack.dtos.DonanteInactivoDTO;
 import com.tp.donatrack.services.DonanteService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,14 +25,24 @@ public class DonantesInactivosCron {
         this.donanteService = donanteService;
     }
 
-    // Se ejecuta todos los días a las 8:00 AM
-    @Scheduled(cron = "0 * * * * *")
+    /**
+     * Se ejecuta una vez por día (por defecto a las 8:00, hora de Argentina).
+     * Antes de avisar, reserva el aviso en la persona: si ya se avisó desde su última
+     * interacción, no se repite. Si el encolado falla, libera la reserva para reintentar
+     * en la próxima ejecución.
+     */
+    @Scheduled(cron = "${donatrack.cron.donantes-inactivos:0 0 8 * * *}", zone = "America/Argentina/Buenos_Aires")
     public void enviarNotificacionDonantesInactivos() {
         logger.info("Iniciando procesamiento de cron para donantes inactivos...");
 
         List<DonanteInactivoDTO> donantesInactivos = donanteService.obtenerDonantesSinInteraccionMasDeDias(20);
+        int avisados = 0;
 
-        donantesInactivos.forEach(donante -> {
+        for (DonanteInactivoDTO donante : donantesInactivos) {
+            LocalDateTime fecha = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+            if (!donanteService.reservarAvisoInactividad(donante, fecha)) {
+                continue;
+            }
             try {
                 String asunto = "¡Te extrañamos en Donatrack!";
                 String mensaje = "Hace un tiempo que no registrás actividad. Tu ayuda es muy importante, ¡sumate con una nueva donación!";
@@ -42,12 +54,18 @@ public class DonantesInactivosCron {
                         asunto,
                         donante.getId()
                 );
-
+                if (enviado) {
+                    avisados++;
+                } else {
+                    donanteService.liberarAvisoInactividad(donante.getId(), fecha);
+                }
             } catch (Exception e) {
-                System.err.println("Error al notificar al donante " + e.getMessage());
+                donanteService.liberarAvisoInactividad(donante.getId(), fecha);
+                logger.error("Error al notificar inactividad al donante {}", donante.getId(), e);
             }
-        });
-        
-        logger.info("Fin del procesamiento del cron..");
+        }
+
+        logger.info("Fin del procesamiento del cron: {} avisos encolados de {} donantes inactivos.",
+                avisados, donantesInactivos.size());
     }
 }
