@@ -45,11 +45,10 @@ public class DonanteController {
         return ResponseEntity.ok(donanteService.listarTodos(pagina));
     }
 
-    // GET /donantes/{email} → busca un donante por email
-    // http://localhost:8080/donantes/pepe@mail.com
-    @GetMapping(DonanteRoutes.POR_EMAIL)
-    public ResponseEntity<Donante> buscarDonante(@PathVariable String email) {
-        Donante donante = donanteService.buscarDonante(email);
+    // GET /donantes/{id} → busca un donante por id
+    @GetMapping(DonanteRoutes.POR_ID)
+    public ResponseEntity<Donante> buscarDonante(@PathVariable Long id) {
+        Donante donante = donanteService.buscarDonantePorId(id);
         if (donante == null) {
             return ResponseEntity.notFound().build();
         }
@@ -166,30 +165,30 @@ public class DonanteController {
         return ResponseEntity.ok(response);
     }
 
-    // PUT /donantes/{email}/humano → actualizar donante humano
+    // PUT /donantes/{id}/humano → actualizar donante humano
     @PutMapping(DonanteRoutes.ACTUALIZAR_HUMANO)
     public ResponseEntity<Donante> actualizarHumano(
-            @PathVariable String email,
+            @PathVariable Long id,
             @Valid @RequestBody CrearPersonaHumanaRequest request) {
 
-        Donante actualizado = donanteService.actualizar(email, request.toDomain());
+        Donante actualizado = donanteService.actualizar(id, request.toDomain());
         return ResponseEntity.ok(actualizado);
     }
 
-    // PUT /donantes/{email}/juridico → actualizar donante jurídico
+    // PUT /donantes/{id}/juridico → actualizar donante jurídico
     @PutMapping(DonanteRoutes.ACTUALIZAR_JURIDICO)
     public ResponseEntity<Donante> actualizarJuridico(
-            @PathVariable String email,
+            @PathVariable Long id,
             @Valid @RequestBody CrearPersonaJuridicaRequest request) {
 
-        Donante actualizado = donanteService.actualizar(email, request.toDomain());
+        Donante actualizado = donanteService.actualizar(id, request.toDomain());
         return ResponseEntity.ok(actualizado);
     }
 
-    // DELETE /donantes/{email} → elimina el donante con ese mail
-    @DeleteMapping(DonanteRoutes.POR_EMAIL)
-    public ResponseEntity<Donante> eliminar(@PathVariable String email) {
-        donanteService.eliminar(email);
+    // DELETE /donantes/{id} → elimina el donante con ese id
+    @DeleteMapping(DonanteRoutes.POR_ID)
+    public ResponseEntity<Donante> eliminar(@PathVariable Long id) {
+        donanteService.eliminarPorId(id);
         return ResponseEntity.noContent().build();
     }
 
