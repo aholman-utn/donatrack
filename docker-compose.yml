@@ -1,52 +1,139 @@
+x-microservicio-base: &microservicio-base
+  mem_limit: 512m
+  env_file:
+    - ${ENV_FILE:-.env}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  environment: &microservicio-env
+    JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=48m"
+    SERVER_TOMCAT_THREADS_MAX: "40"
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-lgtm:4318"
+    OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+    OTEL_METRICS_EXPORTER: "otlp"
+    OTEL_TRACES_EXPORTER: "otlp"
+    OTEL_LOGS_EXPORTER: "otlp"
+  labels:
+    - "autoheal=true"
+  restart: unless-stopped
+  networks:
+    - donatrack_network
+
 services:
   servicio-donaciones:
+    <<: *microservicio-base
     build:
       context: .
       dockerfile: Dockerfile.donaciones
     container_name: servicio-donaciones
     ports:
       - "8080:8080"
-    env_file:
-      - .env
-    networks:
-      - donatrack_network
+    environment:
+      <<: *microservicio-env
+      OTEL_SERVICE_NAME: "servicio-donaciones"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
   servicio-incentivos:
+    <<: *microservicio-base
     build:
       context: .
       dockerfile: Dockerfile.incentivos
     container_name: servicio-incentivos
     ports:
       - "8081:8081"
-    env_file:
-      - .env
-    networks:
-      - donatrack_network
+    environment:
+      <<: *microservicio-env
+      OTEL_SERVICE_NAME: "servicio-incentivos"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
+      interval: 15s #Cada 15 segundos chequea internamente
+      timeout: 5s #Tiempo maximo de espera
+      retries: 3 #Intentos antes de reiniciar el contenedor
+      start_period: 40s #Tiempo donde comienza a contar (pensado para que inicialice el contenedor)
 
   servicio-notificaciones:
+    <<: *microservicio-base
     build:
       context: .
       dockerfile: Dockerfile.notificaciones
     container_name: servicio-notificaciones
     ports:
       - "8082:8082"
-    env_file:
-      - .env
-    networks:
-      - donatrack_network
+    environment:
+      <<: *microservicio-env
+      OTEL_SERVICE_NAME: "servicio-notificaciones"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
   servicio-logistica:
+    <<: *microservicio-base
     build:
       context: .
       dockerfile: Dockerfile.logistica
     container_name: servicio-logistica
     ports:
       - "8083:8083"
-    env_file:
-      - .env
-    networks:
-      - donatrack_network
+    environment:
+      <<: *microservicio-env
+      OTEL_SERVICE_NAME: "servicio-logistica"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  servicio-iam:
+    <<: *microservicio-base
+    build:
+      context: .
+      dockerfile: Dockerfile.iam
+    container_name: servicio-iam
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *microservicio-env
+      OTEL_SERVICE_NAME: "servicio-iam"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  api-gateway:
+    <<: *microservicio-base
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: api-gateway
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *microservicio-env
+      OTEL_SERVICE_NAME: "api-gateway"
+    depends_on:
+      - servicio-donaciones
+      - servicio-incentivos
+      - servicio-notificaciones
+      - servicio-logistica
+      - servicio-iam
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
 networks:
   donatrack_network:
-    driver: bridge
+    external: true

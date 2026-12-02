@@ -37,6 +37,7 @@ build/
 SECRETS.md
 .env
 .env.local
+.env.production
 **/.env.local
 
 ### Archivos temporales de los scripts de prueba de RabbitMQ ###
