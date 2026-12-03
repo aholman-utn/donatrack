@@ -40,28 +40,38 @@ public class DonanteController {
 
     // GET /donantes → listar todos
     @GetMapping
-    public ResponseEntity<List<Donante>> listarTodos() {
-        return ResponseEntity.ok(donanteService.listarTodos());
+    public ResponseEntity<List<Donante>> listarTodos(
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina) {
+        return ResponseEntity.ok(donanteService.listarTodos(pagina));
     }
 
-    // GET /donantes/{email} → busca un donante por email
-    // http://localhost:8080/donantes/pepe@mail.com
-    @GetMapping(DonanteRoutes.POR_EMAIL)
-    public ResponseEntity<Donante> buscarDonante(@PathVariable String email) {
-        Donante donante = donanteService.buscarDonante(email);
+    // GET /donantes/{id} → busca un donante por id
+    @GetMapping(DonanteRoutes.POR_ID)
+    public ResponseEntity<Donante> buscarDonante(@PathVariable Long id) {
+        Donante donante = donanteService.buscarDonantePorId(id);
         if (donante == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(donante);
     }
 
-    @GetMapping("/buscar")
+    @GetMapping({"/buscar", "/buscar/email"})
     public ResponseEntity<List<DonanteEncontrado>> buscarPorCorreo(@RequestParam String email) {
         String correo = email.strip();
-        if (!correo.matches("\\S{3,254}")) {
+        if (!correo.matches("\\S{2,254}")) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(donanteService.buscarPorCorreo(correo).stream()
+                .map(DonanteEncontrado::desde).toList());
+    }
+
+    @GetMapping("/buscar/nombre")
+    public ResponseEntity<List<DonanteEncontrado>> buscarPorNombre(@RequestParam String nombre) {
+        String fragmento = nombre.strip();
+        if (!fragmento.matches(".{2,254}")) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(donanteService.buscarPorNombre(fragmento).stream()
                 .map(DonanteEncontrado::desde).toList());
     }
 
@@ -155,30 +165,30 @@ public class DonanteController {
         return ResponseEntity.ok(response);
     }
 
-    // PUT /donantes/{email}/humano → actualizar donante humano
+    // PUT /donantes/{id}/humano → actualizar donante humano
     @PutMapping(DonanteRoutes.ACTUALIZAR_HUMANO)
     public ResponseEntity<Donante> actualizarHumano(
-            @PathVariable String email,
+            @PathVariable Long id,
             @Valid @RequestBody CrearPersonaHumanaRequest request) {
 
-        Donante actualizado = donanteService.actualizar(email, request.toDomain());
+        Donante actualizado = donanteService.actualizar(id, request.toDomain());
         return ResponseEntity.ok(actualizado);
     }
 
-    // PUT /donantes/{email}/juridico → actualizar donante jurídico
+    // PUT /donantes/{id}/juridico → actualizar donante jurídico
     @PutMapping(DonanteRoutes.ACTUALIZAR_JURIDICO)
     public ResponseEntity<Donante> actualizarJuridico(
-            @PathVariable String email,
+            @PathVariable Long id,
             @Valid @RequestBody CrearPersonaJuridicaRequest request) {
 
-        Donante actualizado = donanteService.actualizar(email, request.toDomain());
+        Donante actualizado = donanteService.actualizar(id, request.toDomain());
         return ResponseEntity.ok(actualizado);
     }
 
-    // DELETE /donantes/{email} → elimina el donante con ese mail
-    @DeleteMapping(DonanteRoutes.POR_EMAIL)
-    public ResponseEntity<Donante> eliminar(@PathVariable String email) {
-        donanteService.eliminar(email);
+    // DELETE /donantes/{id} → elimina el donante con ese id
+    @DeleteMapping(DonanteRoutes.POR_ID)
+    public ResponseEntity<Donante> eliminar(@PathVariable Long id) {
+        donanteService.eliminarPorId(id);
         return ResponseEntity.noContent().build();
     }
 

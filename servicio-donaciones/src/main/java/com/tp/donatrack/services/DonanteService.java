@@ -9,6 +9,8 @@ import com.tp.donatrack.domain.donante.PerfilDonante;
 import com.tp.donatrack.domain.donante.Donante;
 
 import com.tp.donatrack.domain.persona.Persona;
+import com.tp.donatrack.domain.persona.PersonaHumana;
+import com.tp.donatrack.domain.persona.PersonaJuridica;
 
 import com.tp.donatrack.domain.importador.ImportadorCargaMasiva;
 import com.tp.donatrack.domain.lectoresDeArchivos.iLectorArchivo;
@@ -28,6 +30,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.*;
@@ -36,6 +39,7 @@ import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -132,25 +136,67 @@ public class DonanteService {
     }
 
     // READ
-    public List<Donante> listarTodos() {
-        // Limita la consulta en la base de datos para no cargar toda la tabla.
-        return donanteRepository.findAll(PageRequest.of(0, 100, Sort.by("id")))
+    public List<Donante> listarTodos(int pagina) {
+        // Las páginas expuestas por la API empiezan en 1; PageRequest empieza en 0.
+        int paginaIndexada = Math.max(1, pagina) - 1;
+        return donanteRepository.findAll(PageRequest.of(paginaIndexada, 50, Sort.by("id")))
                 .getContent();
     }
 
-    // UPDATE TODO: aca actualizo la persona completa, el problema es que en un
-    // futuro esto me va a cambiar el ID
-    public Donante actualizar(String email, Persona personaActualizada) {
-        Donante donante = buscarDonante(email);
-        donante.setPersona(personaActualizada);
-        Donante actualizado = donanteRepository.create(donante);
+    // UPDATE
+    public Donante actualizar(Long id, Persona personaActualizada) {
+        Donante donante = buscarDonantePorId(id);
+        if (donante == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe un donante con ese id.");
+        }
+        Persona personaExistente = donante.getPersona();
+        copiarDatosPersona(personaExistente, personaActualizada);
+        Donante actualizado = donanteRepository.saveAndFlush(donante);
         sincronizarDatosDonanteGrpc(actualizado);
         return actualizado;
+    }
+
+    private void copiarDatosPersona(Persona existente, Persona actualizada) {
+        if (!existente.getClass().equals(actualizada.getClass())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El tipo de persona no coincide con el tipo de donante.");
+        }
+        // Mantener la instancia y el ID administrados por JPA evita reemplazar
+        // la clave compartida entre Persona y Donante (@MapsId).
+        existente.setDireccion(actualizada.getDireccion());
+        existente.getMediosDeContacto().clear();
+        existente.getMediosDeContacto().addAll(actualizada.getMediosDeContacto());
+        existente.setTipoNotificador(actualizada.getTipoNotificador());
+
+        if (existente instanceof PersonaHumana humanaExistente
+                && actualizada instanceof PersonaHumana humanaActualizada) {
+            humanaExistente.setNombre(humanaActualizada.getNombre());
+            humanaExistente.setApellido(humanaActualizada.getApellido());
+            humanaExistente.setGenero(humanaActualizada.getGenero());
+            humanaExistente.setFechaNacimiento(humanaActualizada.getFechaNacimiento());
+            humanaExistente.setEdad(humanaActualizada.getEdad());
+            humanaExistente.setNroDocumento(humanaActualizada.getNroDocumento());
+        } else if (existente instanceof PersonaJuridica juridicaExistente
+                && actualizada instanceof PersonaJuridica juridicaActualizada) {
+            juridicaExistente.setRazonSocial(juridicaActualizada.getRazonSocial());
+            juridicaExistente.setTipo(juridicaActualizada.getTipo());
+            juridicaExistente.setRubro(juridicaActualizada.getRubro());
+            juridicaExistente.setCuit(juridicaActualizada.getCuit());
+            juridicaExistente.getPersonasRepresentantes().clear();
+            juridicaExistente.getPersonasRepresentantes()
+                    .addAll(juridicaActualizada.getPersonasRepresentantes());
+        }
     }
 
     // DELETE
     public void eliminar(String email) {
         Donante donanteAEliminar = buscarDonante(email);
+        if (donanteAEliminar != null) {
+            donanteRepository.delete(donanteAEliminar);
+        }
+    }
+
+    public void eliminarPorId(Long id) {
+        Donante donanteAEliminar = buscarDonantePorId(id);
         if (donanteAEliminar != null) {
             donanteRepository.delete(donanteAEliminar);
         }
@@ -164,6 +210,10 @@ public class DonanteService {
 
     public List<Donante> buscarPorCorreo(String email) {
         return donanteRepository.findByEmailFragment(email, RESULTADOS_BUSQUEDA);
+    }
+
+    public List<Donante> buscarPorNombre(String nombre) {
+        return donanteRepository.findByNombreFragment(nombre, RESULTADOS_BUSQUEDA);
     }
 
     public List<Donante> buscarPorDni(String dni) {
