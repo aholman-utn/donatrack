@@ -44,3 +44,7 @@ SECRETS.md
 .rabbit-consumer-*.log
 .rabbit-producer-*.pid
 .rabbit-producer-*.log
+
+### Scripts locales de desarrollo personal ###
+*.local.ps1
+

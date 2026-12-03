@@ -13,6 +13,12 @@ import com.tp.donatrack.domain.persona.Persona;
 import com.tp.donatrack.domain.importador.ImportadorCargaMasiva;
 import com.tp.donatrack.domain.lectoresDeArchivos.iLectorArchivo;
 import com.tp.donatrack.dtos.input.importacionCSV.RegistroDonanteDTO;
+import com.tp.commons.grpc.incentivos.ActualizarDatosDonanteRequest;
+import com.tp.commons.grpc.incentivos.ContactoDonanteProto;
+import com.tp.commons.grpc.incentivos.RegistroMensualProto;
+import com.tp.commons.grpc.incentivos.SincronizarMetricasRequest;
+import com.tp.commons.grpc.incentivos.TipoNotificadorProto;
+import com.tp.donatrack.clients.IncentivosGrpcClient;
 import com.tp.donatrack.repositories.DonacionRepository;
 import com.tp.donatrack.repositories.DonanteRepository;
 
@@ -41,7 +47,9 @@ public class DonanteService {
     @Autowired
     private ImportadorCargaMasiva importadorCargaMasiva;
 
-    @Autowired
+    @Autowired(required = false)
+    private IncentivosGrpcClient incentivosGrpcClient;
+
     private List<iLectorArchivo> lectoresDeArchivos;
 
     public DonanteService(
@@ -56,7 +64,9 @@ public class DonanteService {
     // CREATE
     public Donante registrar(Persona persona) {
         Donante donante = new Donante(persona);
-        return donanteRepository.create(donante);
+        Donante guardado = donanteRepository.create(donante);
+        sincronizarDatosDonanteGrpc(guardado);
+        return guardado;
     }
 
     public synchronized Donante registrarConAcceso(Persona persona) {
@@ -133,7 +143,9 @@ public class DonanteService {
     public Donante actualizar(String email, Persona personaActualizada) {
         Donante donante = buscarDonante(email);
         donante.setPersona(personaActualizada);
-        return donanteRepository.create(donante);
+        Donante actualizado = donanteRepository.create(donante);
+        sincronizarDatosDonanteGrpc(actualizado);
+        return actualizado;
     }
 
     // DELETE
@@ -395,7 +407,7 @@ public class DonanteService {
 
         int misionesCompletadas = perfil.getTotalMisionesCompletadas();
 
-        return MetricasActividadDTO.builder()
+        MetricasActividadDTO resultado = MetricasActividadDTO.builder()
                 .donanteId(donanteId.intValue())
                 .categoriaDonante(perfil.getNivelDonante().getNombre())
                 .totalDonacionesExitosas(totalExitosas)
@@ -407,6 +419,61 @@ public class DonanteService {
                 .comparacionesMensuales(comparaciones)
                 .misionesCompletadasCount(misionesCompletadas)
                 .build();
+
+        sincronizarMetricasGrpc(donanteId, resultado, donaciones.size());
+        return resultado;
+    }
+
+    private void sincronizarDatosDonanteGrpc(Donante donante) {
+        if (incentivosGrpcClient == null || donante == null || donante.getId() == null) return;
+        try {
+            ActualizarDatosDonanteRequest.Builder req = ActualizarDatosDonanteRequest.newBuilder()
+                    .setDonanteId(donante.getId())
+                    .setNombreDonante(donante.getNombreCompleto() != null ? donante.getNombreCompleto() : "");
+            if (donante.getPersona() != null && donante.getPersona().getMedioPredeterminado() != null) {
+                var medioMap = donante.getPersona().getMedioPredeterminado();
+                String medioStr = medioMap.get("medio");
+                String valor = medioMap.get("valor");
+                if (medioStr != null && valor != null) {
+                    req.setContacto(ContactoDonanteProto.newBuilder()
+                            .setMedio(TipoNotificadorProto.valueOf(medioStr.toUpperCase()))
+                            .setDestinatario(valor)
+                            .setIdPersona(donante.getPersona().getId() != null ? donante.getPersona().getId() : 0L)
+                            .build());
+                }
+            }
+            boolean ok = incentivosGrpcClient.actualizarDatosDonante(req.build());
+            logger.info("[gRPC] ActualizarDatosDonante donanteId={} resultado={}", donante.getId(), ok);
+        } catch (Exception e) {
+            logger.warn("[gRPC] Error en ActualizarDatosDonante donanteId={}: {}", donante.getId(), e.getMessage());
+        }
+    }
+
+    private void sincronizarMetricasGrpc(Long donanteId, MetricasActividadDTO dto, int totalRegistradas) {
+        if (incentivosGrpcClient == null) return;
+        try {
+            SincronizarMetricasRequest.Builder req = SincronizarMetricasRequest.newBuilder()
+                    .setDonanteId(donanteId)
+                    .setTotalDonacionesRegistradas(totalRegistradas)
+                    .setTotalDonacionesExitosas(dto.getTotalDonacionesExitosas())
+                    .setEntidadesAyudadasCount(dto.getEntidadesAyudadasCount())
+                    .addAllEntidadesAyudadasIds(dto.getEntidadesAyudadasIds())
+                    .setDonacionesMesActual(dto.getDonacionesMesActual())
+                    .setMesPeriodoActual(dto.getMesPeriodoActual())
+                    .setAnioPeriodoActual(dto.getAnioPeriodoActual());
+            if (dto.getComparacionesMensuales() != null) {
+                dto.getComparacionesMensuales().forEach(c -> req.addComparacionesMensuales(
+                        RegistroMensualProto.newBuilder()
+                                .setAnio(c.getAnio())
+                                .setMes(c.getMes())
+                                .setCantidadDonaciones(c.getTotalDonaciones())
+                                .build()));
+            }
+            boolean ok = incentivosGrpcClient.sincronizarMetricasDonante(req.build());
+            logger.info("[gRPC] SincronizarMetricasDonante donanteId={} resultado={}", donanteId, ok);
+        } catch (Exception e) {
+            logger.warn("[gRPC] Error en SincronizarMetricasDonante donanteId={}: {}", donanteId, e.getMessage());
+        }
     }
 
     public PerfilDonanteDTO obtenerPerfilDonante(Long donanteId) {

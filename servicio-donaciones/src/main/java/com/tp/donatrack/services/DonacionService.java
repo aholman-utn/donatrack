@@ -1,5 +1,11 @@
 package com.tp.donatrack.services;
 
+import com.tp.commons.dtos.incentivos.IndicadoresDonanteDTO;
+import com.tp.commons.grpc.incentivos.EvaluarEventoDonacionRequest;
+import com.tp.commons.grpc.incentivos.IndicadoresDonanteProto;
+import com.tp.commons.grpc.incentivos.TipoEventoDonacionProto;
+import com.tp.donatrack.clients.IncentivosGrpcClient;
+
 import com.tp.donatrack.domain.donacion.*;
 import com.tp.donatrack.domain.donante.Donante;
 import com.tp.donatrack.dtos.CrearDonacionRequest;
@@ -14,6 +20,11 @@ import java.util.stream.Collectors;
 
 @Service
 public class DonacionService {
+
+    private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(DonacionService.class);
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private IncentivosGrpcClient incentivosGrpcClient;
 
     private final DonacionRepository donacionRepository;
     private final DonanteService donanteService;
@@ -44,7 +55,41 @@ public class DonacionService {
                 new java.util.Date(),
                 bienes);
 
-        return donacionRepository.save(donacion);
+        Donacion guardada = donacionRepository.save(donacion);
+        evaluarDonacionRegistradaGrpc(donante, guardada);
+        return guardada;
+    }
+
+    private void evaluarDonacionRegistradaGrpc(Donante donante, Donacion donacion) {
+        if (incentivosGrpcClient == null || donante == null || donacion == null) return;
+        try {
+            IndicadoresDonanteDTO ind = donanteService.calcularIndicadores(
+                    donante.getId(),
+                    null,
+                    List.of("CANTIDAD_BIENES", "MESES_CONSECUTIVOS", "CATEGORIAS_DISTINTAS", "ENTREGAS_EXITOSAS_TOTALES"));
+
+            EvaluarEventoDonacionRequest req = EvaluarEventoDonacionRequest.newBuilder()
+                    .setEventId("donacion-reg-" + donacion.getId())
+                    .setTipoEvento(TipoEventoDonacionProto.DONACION_REGISTRADA)
+                    .setDonanteId(donante.getId())
+                    .setDonacionId(donacion.getId())
+                    .setFechaEvento(java.time.LocalDate.now().toString())
+                    .setNombreDonante(donante.getNombreCompleto() != null ? donante.getNombreCompleto() : "")
+                    .setIndicadores(IndicadoresDonanteProto.newBuilder()
+                            .setCantidadBienesTotal(ind.getCantidadBienesTotal() != null ? ind.getCantidadBienesTotal() : 0)
+                            .setCantidadCategoriasUnicas(ind.getCantidadCategoriasUnicas() != null ? ind.getCantidadCategoriasUnicas() : 0)
+                            .setMesesConsecutivosRacha(ind.getMesesConsecutivosRacha() != null ? ind.getMesesConsecutivosRacha() : 0)
+                            .setCantidadDonacionesEntregadas(ind.getCantidadDonacionesEntregadas() != null ? ind.getCantidadDonacionesEntregadas() : 0)
+                            .build())
+                    .build();
+
+            var resp = incentivosGrpcClient.evaluarEventoDonacion(req);
+            logger.info("[gRPC] EvaluarEventoDonacion tipo=DONACION_REGISTRADA donanteId={} misionCumplida={}",
+                    donante.getId(), resp.isMisionCumplida());
+        } catch (Exception e) {
+            logger.warn("[gRPC] Error en EvaluarEventoDonacion DONACION_REGISTRADA donanteId={}: {}",
+                    donante.getId(), e.getMessage());
+        }
     }
 
     /**

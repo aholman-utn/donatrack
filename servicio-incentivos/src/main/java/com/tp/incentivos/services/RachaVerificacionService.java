@@ -1,18 +1,20 @@
 package com.tp.incentivos.services;
 
 import com.tp.commons.domain.donantes.Nivel;
-import com.tp.commons.dtos.incentivos.DonanteRachaDTO;
-import com.tp.incentivos.clients.DonacionesRestClient;
+import com.tp.incentivos.clients.DonacionesGrpcClient;
 import com.tp.incentivos.domain.misiones.Mision;
 import com.tp.incentivos.domain.misiones.MisionRacha;
+import com.tp.incentivos.domain.proyecciones.DonanteProyeccion;
+import com.tp.incentivos.repositories.DonanteProyeccionRepository;
 import com.tp.incentivos.repositories.MisionRepository;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -20,84 +22,89 @@ import java.util.Optional;
 @Service
 public class RachaVerificacionService {
 
-    private final DonacionesRestClient donacionesRestClient;
+    private final DonanteProyeccionRepository donanteProyeccionRepository;
     private final MisionRepository misionRepository;
     private final IncentivosService incentivosService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DonacionesGrpcClient donacionesGrpcClient;
     private static final Logger logger = LoggerFactory.getLogger(RachaVerificacionService.class);
 
-    private static final int DIAS_LIMITE_RACHA = 30;
     private static final int DIAS_ADVERTENCIA_RACHA = 5;
 
     public RachaVerificacionService(
-            DonacionesRestClient donacionesRestClient,
+            DonanteProyeccionRepository donanteProyeccionRepository,
             MisionRepository misionRepository,
             IncentivosService incentivosService) {
-        this.donacionesRestClient = donacionesRestClient;
+        this.donanteProyeccionRepository = donanteProyeccionRepository;
         this.misionRepository = misionRepository;
         this.incentivosService = incentivosService;
     }
 
-    // Se ejecuta todos los días a las 00:00
     @Scheduled(cron = "0 0 0 * * *")
+    @Transactional
     public void verificarRachasDonantes() {
-        logger.info("Iniciando verificación diaria de rachas...");
+        logger.info("Iniciando verificación diaria de rachas sobre proyección local...");
+        List<DonanteProyeccion> donantes = donanteProyeccionRepository.findAll();
 
-        try {
-            List<DonanteRachaDTO> donantes = donacionesRestClient.obtenerDonantesConMisionActual();
-            logger.info("Se encontraron {} donantes para verificar", donantes.size());
-
-            for (DonanteRachaDTO donante : donantes) {
-                try {
-                    verificarRachaDonante(donante);
-                } catch (Exception e) {
-                    logger.error("Error al verificar racha del donante {}: {}",
-                            donante.getDonanteId(), e.getMessage());
-                }
+        for (DonanteProyeccion donante : donantes) {
+            try {
+                verificarRachaDonante(donante);
+            } catch (Exception e) {
+                logger.error("Error al verificar racha del donante {}: {}", donante.getDonanteId(), e.getMessage());
             }
-
-            logger.info("Verificación diaria de rachas finalizada.");
-        } catch (Exception e) {
-            logger.error("Error al obtener la lista de donantes para verificar rachas: {}", e.getMessage());
         }
     }
 
-    private void verificarRachaDonante(DonanteRachaDTO donante) {
-        Nivel nivel = donante.getNivel();
-        Long misionActualId = donante.getMisionActualId();
-
-        // Verificar si la misión actual es MisionRacha
-        Optional<Mision> misionOpt = misionRepository.findById(nivel, misionActualId);
+    private void verificarRachaDonante(DonanteProyeccion donante) {
+        if (donante.getMisionActualId() == null) {
+            return;
+        }
+        Nivel nivel = donante.getNivel() != null ? donante.getNivel() : Nivel.COLABORADOR;
+        Optional<Mision> misionOpt = misionRepository.findById(nivel, donante.getMisionActualId());
 
         if (misionOpt.isEmpty() || !(misionOpt.get() instanceof MisionRacha)) {
-            return; // No es una misión de racha, no hay nada que verificar
-        }
-
-        // Es MisionRacha, obtener la fecha de la última donación
-        LocalDate fechaUltimaDonacion = donacionesRestClient.obtenerFechaUltimaDonacion(donante.getDonanteId());
-
-        if (fechaUltimaDonacion == null) {
-            // Sin donaciones, la racha ya está en 0
             return;
         }
 
-        long diasSinDonar = ChronoUnit.DAYS.between(fechaUltimaDonacion, LocalDate.now());
+        if (donante.getFechaUltimaDonacion() == null) {
+            return;
+        }
 
-        if (diasSinDonar >= DIAS_LIMITE_RACHA) {
-            // La racha se perdió
-            logger.info("Donante {} perdió la racha. Última donación hace {} días.",
-                    donante.getDonanteId(), diasSinDonar);
+        evaluarRachaEnFecha(donante, donante.getFechaUltimaDonacion(), LocalDate.now());
+    }
 
-            donacionesRestClient.resetearProgresoRacha(donante.getDonanteId());
+    public void evaluarRachaEnFecha(DonanteProyeccion donante, LocalDate fechaUltimaDonacion, LocalDate fechaReferencia) {
+        if (fechaUltimaDonacion == null) {
+            return;
+        }
 
+        YearMonth mesUltimaDonacion = YearMonth.from(fechaUltimaDonacion);
+        YearMonth mesActual = YearMonth.from(fechaReferencia);
+        long mesesSinDonar = ChronoUnit.MONTHS.between(mesUltimaDonacion, mesActual);
+
+        if (mesesSinDonar >= 2) {
+            logger.info("Donante {} perdió la racha. Última donación en {} ({} meses calendario de diferencia).",
+                    donante.getDonanteId(), mesUltimaDonacion, mesesSinDonar);
+
+            donante.setProgreso(0.0);
+            donanteProyeccionRepository.save(donante);
+            if (donacionesGrpcClient != null) {
+                try {
+                    donacionesGrpcClient.actualizarPerfilGamificacion(
+                            donante.getDonanteId(), donante.getMisionActualId(), 0.0, donante.getNivel());
+                } catch (Exception e) {
+                    logger.warn("[gRPC-Client Incentivos] Error notificando reset de racha a Donaciones donanteId={}: {}",
+                            donante.getDonanteId(), e.getMessage());
+                }
+            }
             incentivosService.notificarRachaPerdida(donante.getDonanteId());
 
-        } else if (diasSinDonar >= (DIAS_LIMITE_RACHA - DIAS_ADVERTENCIA_RACHA)) {
-            // Faltan 5 días o menos para perder la racha
-            long diasRestantes = DIAS_LIMITE_RACHA - diasSinDonar;
-            logger.info("Donante {} está por perder la racha. Le quedan {} días.",
-                    donante.getDonanteId(), diasRestantes);
-
-            incentivosService.notificarAdvertenciaRacha(donante.getDonanteId(), diasRestantes);
+        } else if (mesesSinDonar == 1) {
+            LocalDate finDeMesActual = mesActual.atEndOfMonth();
+            long diasRestantes = ChronoUnit.DAYS.between(fechaReferencia, finDeMesActual) + 1;
+            if (diasRestantes <= DIAS_ADVERTENCIA_RACHA) {
+                incentivosService.notificarAdvertenciaRacha(donante.getDonanteId(), diasRestantes);
+            }
         }
     }
 }
