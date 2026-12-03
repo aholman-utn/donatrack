@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package com.tp.donatrack.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.tp.commons.grpc.incentivos";
+option java_outer_classname = "IncentivosDonacionesProto";
+
+enum NivelProto {
+  NIVEL_UNSPECIFIED = 0;
+  COLABORADOR = 1;
+  SOSTENEDOR = 2;
+  TRANSFORMADOR = 3;
+}
+
+enum TipoNotificadorProto {
+  TIPO_NOTIFICADOR_UNSPECIFIED = 0;
+  EMAIL = 1;
+  WHATSAPP = 2;
+  SMS = 3;
+}
+
+enum TipoEventoDonacionProto {
+  TIPO_EVENTO_UNSPECIFIED = 0;
+  DONACION_REGISTRADA = 1;
+  ENTREGA_CONFIRMADA = 2;
+}
+
+message InsigniaProto {
+  string titulo = 1;
+  string descripcion = 2;
+  string url_imagen = 3;
+}
+
+message IndicadoresDonanteProto {
+  int32 cantidad_bienes_total = 1;
+  int32 cantidad_categorias_unicas = 2;
+  int32 meses_consecutivos_racha = 3;
+  int32 cantidad_donaciones_entregadas = 4;
+}
+
+message ContactoDonanteProto {
+  TipoNotificadorProto medio = 1;
+  string destinatario = 2;
+  int64 id_persona = 3;
+}
+
+message RegistroMensualProto {
+  int32 anio = 1;
+  int32 mes = 2;
+  int32 cantidad_donaciones = 3;
+}
+
+service ServicioIncentivos {
+  rpc EvaluarEventoDonacion (EvaluarEventoDonacionRequest) returns (EvaluacionMisionResponse);
+  rpc ActualizarDatosDonante (ActualizarDatosDonanteRequest) returns (AckResponse);
+  rpc SincronizarMetricasDonante (SincronizarMetricasRequest) returns (AckResponse);
+}
+
+service ServicioDonaciones {
+  rpc ActualizarPerfilGamificacionDonante (ActualizarPerfilGamificacionRequest) returns (AckResponse);
+}
+
+message ActualizarPerfilGamificacionRequest {
+  int64 donante_id = 1;
+  optional int64 mision_actual_id = 2;
+  double progreso = 3;
+  NivelProto nivel = 4;
+}
+
+message EvaluarEventoDonacionRequest {
+  string event_id = 1;
+  TipoEventoDonacionProto tipo_evento = 2;
+  int64 donante_id = 3;
+  optional int64 donacion_id = 4;
+  optional int64 donacion_segmentada_id = 5;
+  string fecha_evento = 6;
+  string nombre_donante = 7;
+  IndicadoresDonanteProto indicadores = 8;
+  optional ContactoDonanteProto contacto = 9;
+}
+
+message EvaluacionMisionResponse {
+  bool mision_cumplida = 1;
+  double nuevo_progreso = 2;
+  optional int64 siguiente_mision_id = 3;
+  optional InsigniaProto insignia_ganada = 4;
+  bool subio_de_categoria = 5;
+  optional NivelProto nuevo_nivel = 6;
+}
+
+message ActualizarDatosDonanteRequest {
+  int64 donante_id = 1;
+  string nombre_donante = 2;
+  optional ContactoDonanteProto contacto = 3;
+}
+
+message SincronizarMetricasRequest {
+  int64 donante_id = 1;
+  int32 total_donaciones_registradas = 2;
+  int32 total_donaciones_exitosas = 3;
+  int32 entidades_ayudadas_count = 4;
+  repeated int32 entidades_ayudadas_ids = 5;
+  int32 donaciones_mes_actual = 6;
+  int32 mes_periodo_actual = 7;
+  int32 anio_periodo_actual = 8;
+  repeated RegistroMensualProto comparaciones_mensuales = 9;
+}
+
+message AckResponse {
+  bool ok = 1;
+}

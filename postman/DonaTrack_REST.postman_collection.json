@@ -1,0 +1,289 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4a7b-8c9d-202612020002",
+    "name": "DonaTrack_REST",
+    "description": "Colección REST v2.1 de los endpoints vigentes de servicio-donaciones (:8080) y servicio-incentivos (:8081). Excluye endpoints inversos eliminados en la migración a gRPC.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{service_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Donaciones",
+      "item": [
+        {
+          "name": "Listar Donaciones",
+          "request": {
+            "method": "GET",
+            "url": "{{donaciones_base_url}}/donaciones",
+            "description": "Lista todas las donaciones registradas."
+          }
+        },
+        {
+          "name": "Obtener Donación por ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{donaciones_base_url}}/donaciones/:id",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donaciones", ":id"],
+              "variable": [{ "key": "id", "value": "{{donacion_prueba_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Crear Donación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donanteId\": {{donante_prueba_id}},\n  \"descripcion\": \"Donación de prueba\",\n  \"bienes\": [\n    {\n      \"nombre\": \"Alimentos no perecederos\",\n      \"categoria\": \"ALIMENTOS\",\n      \"cantidad\": 10\n    }\n  ]\n}"
+            },
+            "url": "{{donaciones_base_url}}/donaciones",
+            "description": "Crea una nueva donación y sus segmentos."
+          }
+        },
+        {
+          "name": "Actualizar Donación",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": {
+              "raw": "{{donaciones_base_url}}/donaciones/:id",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donaciones", ":id"],
+              "variable": [{ "key": "id", "value": "{{donacion_prueba_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Eliminar Donación",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{donaciones_base_url}}/donaciones/:id",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donaciones", ":id"],
+              "variable": [{ "key": "id", "value": "{{donacion_prueba_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Entregar Donación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"donacionSegmentadaId\": {{segmento_prueba_id}}\n}" },
+            "url": "{{donaciones_base_url}}/donaciones/entregar"
+          }
+        },
+        {
+          "name": "Obtener Donación Segmentada",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{donaciones_base_url}}/donaciones-segmentadas/:donacionSegmentadaId",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donaciones-segmentadas", ":donacionSegmentadaId"],
+              "variable": [{ "key": "donacionSegmentadaId", "value": "{{segmento_prueba_id}}" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Incentivos",
+      "item": [
+        {
+          "name": "Procesar Entrega (REST compatibilidad)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donanteId\": {{donante_prueba_id}},\n  \"donacionSegmentadaId\": {{segmento_prueba_id}},\n  \"progreso\": 0.0,\n  \"nombreDonante\": \"Donante Prueba\"\n}"
+            },
+            "url": "{{incentivos_base_url}}/incentivos/entrega",
+            "description": "Endpoint de compatibilidad REST en servicio-incentivos (en producción interna se usa gRPC EvaluarEventoDonacion)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donantes",
+      "item": [
+        {
+          "name": "Listar Donantes",
+          "request": { "method": "GET", "url": "{{donaciones_base_url}}/donantes" }
+        },
+        {
+          "name": "Buscar Donante por Email",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{donaciones_base_url}}/donantes/email?email=prueba@donatrack.com",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donantes", "email"],
+              "query": [{ "key": "email", "value": "prueba@donatrack.com" }]
+            }
+          }
+        },
+        {
+          "name": "Perfil de Donante (Donaciones)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{donaciones_base_url}}/donantes/perfil/:donanteId",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donantes", "perfil", ":donanteId"],
+              "variable": [{ "key": "donanteId", "value": "{{donante_prueba_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Portal Donante - Mi Resumen (/me)",
+          "request": { "method": "GET", "url": "{{donaciones_base_url}}/donantes/me" }
+        },
+        {
+          "name": "Portal Donante - Mis Donaciones",
+          "request": { "method": "GET", "url": "{{donaciones_base_url}}/donantes/me/donaciones" }
+        }
+      ]
+    },
+    {
+      "name": "Misiones",
+      "item": [
+        {
+          "name": "Catálogo de Misiones Disponibles",
+          "request": {
+            "method": "GET",
+            "url": "{{incentivos_base_url}}/incentivos/misiones",
+            "description": "Retorna las misiones de COLABORADOR, SOSTENEDOR y TRANSFORMADOR."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Insignias",
+      "item": [
+        {
+          "name": "Insignias Obtenidas por Donante",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{incentivos_base_url}}/incentivos/donantes/:donanteId/insignias",
+              "host": ["{{incentivos_base_url}}"],
+              "path": ["incentivos", "donantes", ":donanteId", "insignias"],
+              "variable": [{ "key": "donanteId", "value": "{{donante_prueba_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Configurar Visibilidad de Insignias (Portal Donante)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "[]" },
+            "url": "{{donaciones_base_url}}/donantes/me/insignias"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rankings",
+      "item": [
+        {
+          "name": "Ranking Global de Donantes",
+          "request": {
+            "method": "GET",
+            "url": "{{incentivos_base_url}}/incentivos/ranking"
+          }
+        },
+        {
+          "name": "Ranking Mensual (Último o por Año/Mes)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{incentivos_base_url}}/incentivos/ranking/mensual",
+              "host": ["{{incentivos_base_url}}"],
+              "path": ["incentivos", "ranking", "mensual"],
+              "query": [
+                { "key": "anio", "value": "2026", "disabled": true },
+                { "key": "mes", "value": "11", "disabled": true }
+              ]
+            },
+            "description": "Si no se envían anio/mes retorna el último período persistido. Destaca top 3 con destacado=true."
+          }
+        },
+        {
+          "name": "Períodos Disponibles de Ranking Mensual",
+          "request": {
+            "method": "GET",
+            "url": "{{incentivos_base_url}}/incentivos/ranking/mensual/periodos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Métricas",
+      "item": [
+        {
+          "name": "Métricas de Actividad del Donante (Incentivos)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{incentivos_base_url}}/incentivos/donantes/:donanteId/metricas",
+              "host": ["{{incentivos_base_url}}"],
+              "path": ["incentivos", "donantes", ":donanteId", "metricas"],
+              "variable": [{ "key": "donanteId", "value": "{{donante_prueba_id}}" }]
+            },
+            "description": "Combina la proyección local de hechos de Donaciones con el nivel y misiones completadas en Incentivos."
+          }
+        },
+        {
+          "name": "Métricas de Actividad del Donante (Donaciones)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{donaciones_base_url}}/donantes/metricas/:donanteId",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["donantes", "metricas", ":donanteId"],
+              "variable": [{ "key": "donanteId", "value": "{{donante_prueba_id}}" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Otros Módulos (Trazabilidad y Comprobantes)",
+      "item": [
+        {
+          "name": "Trazabilizar Donación",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{donaciones_base_url}}/trazabilidad/:id",
+              "host": ["{{donaciones_base_url}}"],
+              "path": ["trazabilidad", ":id"],
+              "variable": [{ "key": "id", "value": "{{donacion_prueba_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Listar Comprobantes",
+          "request": { "method": "GET", "url": "{{donaciones_base_url}}/api/comprobantes" }
+        }
+      ]
+    }
+  ]
+}
