@@ -109,3 +109,45 @@ services:
       # Origen del front en Vercel (coma-separado si hay varios).
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+
+  - type: web
+    name: donatrack-logistica
+    runtime: docker
+    dockerfilePath: ./Dockerfile.logistica
+    branch: main
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: 8083
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Mismo secreto que iam (firma de JWT). Si no coincide, el panel da 401.
+      - key: JWT_SECRET
+        sync: false
+      # Mongo Atlas: la URI se arma con estas piezas (ver application.properties).
+      - key: MONGODB_PROTOCOL
+        sync: false
+      - key: MONGODB_USERNAME
+        sync: false
+      - key: MONGODB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_AUTH_DB
+        sync: false
+      # RabbitMQ en CloudAMQP (amqps://usuario:clave@host/vhost).
+      - key: SPRING_RABBITMQ_ADDRESSES
+        sync: false
+      # URL de donaciones en Render (para el panel de segmentos).
+      - key: SERVICES_DONACIONES_URL
+        sync: false
+      # Memoria acotada para el plan free (512 MB) y sin exportar telemetria.
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx256m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - key: OTEL_SDK_DISABLED
+        value: "true"
