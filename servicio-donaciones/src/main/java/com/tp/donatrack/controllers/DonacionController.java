@@ -1,13 +1,12 @@
 package com.tp.donatrack.controllers;
 
+import com.tp.commons.dtos.PaginaResponse;
 import com.tp.donatrack.domain.donacion.Donacion;
 import com.tp.donatrack.dtos.DonacionHistorialDTO;
 import com.tp.donatrack.services.DonacionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/donaciones")
@@ -20,12 +19,19 @@ public class DonacionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<DonacionHistorialDTO>> listarDonaciones(
-            @RequestParam(required = false) Long donanteId) {
+    public ResponseEntity<PaginaResponse<DonacionHistorialDTO>> listarDonaciones(
+            @RequestParam(required = false) Long donanteId,
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina,
+            @RequestParam(name = "tamanio", defaultValue = "50") int tamanio
+    ) {
         if (donanteId != null) {
-            return ResponseEntity.ok(donacionService.obtenerHistorialPorDonante(donanteId));
+           return ResponseEntity.ok(donacionService.obtenerHistorialPorDonante(
+                   donanteId,
+                   pagina,
+                   tamanio
+           ));
         }
-        return ResponseEntity.ok(donacionService.obtenerTodas());
+        return ResponseEntity.ok(donacionService.listarTodas(pagina, tamanio));
     }
 
     @GetMapping("/{id}")

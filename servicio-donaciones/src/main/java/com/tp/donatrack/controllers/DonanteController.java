@@ -1,6 +1,7 @@
 package com.tp.donatrack.controllers;
 
 import com.tp.commons.domain.notificador.TipoNotificador;
+import com.tp.commons.dtos.PaginaResponse;
 import com.tp.commons.dtos.notificador.NotificacionRequestDTO;
 import com.tp.commons.services.notificador.NotificacionQueueClient;
 import com.tp.donatrack.domain.persona.Persona;
@@ -40,9 +41,10 @@ public class DonanteController {
 
     // GET /donantes → listar todos
     @GetMapping
-    public ResponseEntity<List<Donante>> listarTodos(
-            @RequestParam(name = "pagina", defaultValue = "1") int pagina) {
-        return ResponseEntity.ok(donanteService.listarTodos(pagina));
+    public ResponseEntity<PaginaResponse<Donante>> listarTodos(
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina,
+            @RequestParam(name = "tamanio", defaultValue = "50") int tamanio) {
+        return ResponseEntity.ok(donanteService.listarTodos(pagina, tamanio));
     }
 
     // GET /donantes/{id} → busca un donante por id

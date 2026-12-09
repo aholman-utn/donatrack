@@ -1,5 +1,6 @@
 package com.tp.donatrack.services;
 
+import com.tp.commons.dtos.PaginaResponse;
 import com.tp.commons.dtos.incentivos.IndicadoresDonanteDTO;
 import com.tp.commons.grpc.incentivos.EvaluarEventoDonacionRequest;
 import com.tp.commons.grpc.incentivos.IndicadoresDonanteProto;
@@ -13,7 +14,11 @@ import com.tp.donatrack.dtos.DonacionEntregadaEventDTO;
 import com.tp.donatrack.dtos.DonacionHistorialDTO;
 import com.tp.donatrack.dtos.DonacionSegmentadaHistorialDTO;
 import com.tp.donatrack.repositories.DonacionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -152,6 +157,18 @@ public class DonacionService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public PaginaResponse<DonacionHistorialDTO> listarTodas(int pagina, int tamanio) {
+        int paginaIndexada = Math.max(1, pagina) - 1;
+        int tamanioAcotado = Math.clamp(tamanio, 1, 100);
+
+        Page<DonacionHistorialDTO> page = donacionRepository.findAll(
+                PageRequest.of(paginaIndexada, tamanioAcotado, Sort.by(Sort.Direction.DESC, "id"))
+        ).map(this::mapToDTO);
+
+        return PaginaResponse.desde(page);
+    }
+
     public DonacionHistorialDTO obtenerPorId(Long id) {
         Donacion donacion = donacionRepository.findById(id).orElse(null);
         if (donacion == null) {
@@ -192,6 +209,19 @@ public class DonacionService {
         return donaciones.stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaResponse<DonacionHistorialDTO> obtenerHistorialPorDonante(Long donanteId, int pagina, int tamanio) {
+        int paginaIndexada = Math.max(1, pagina) - 1;
+        int tamanioAcotado = Math.clamp(tamanio, 1, 100);
+
+        Page<DonacionHistorialDTO> page = donacionRepository.findByDonanteId(
+                donanteId,
+                PageRequest.of(paginaIndexada, tamanioAcotado, Sort.by(Sort.Direction.DESC, "id"))
+        ).map(this::mapToDTO);
+
+        return PaginaResponse.desde(page);
     }
 
     private DonacionHistorialDTO mapToDTO(Donacion donacion) {

@@ -4,6 +4,8 @@ import com.tp.donatrack.domain.donacion.Donacion;
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.donacion.EstadoDonacion;
 import com.tp.donatrack.domain.donacion.EstadoDonacionSegmentada;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,6 +23,9 @@ public interface DonacionRepository extends JpaRepository<Donacion, Long> {
     /** Devuelve las donaciones de un donante. */
     @Query("SELECT d FROM Donacion d WHERE d.donante.id = :donanteId")
     List<Donacion> findByDonanteId(@Param("donanteId") Long donanteId);
+
+    @Query("SELECT d FROM Donacion d WHERE d.donante.id = :donanteId")
+    Page<Donacion> findByDonanteId(@Param("donanteId") Long donanteId, Pageable pageable);
 
     /**
      * Devuelve las donaciones que tienen al menos un segmento asignado a la entidad.
