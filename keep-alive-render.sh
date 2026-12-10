@@ -4,7 +4,7 @@ set -u
 INTERVALO_SEGUNDOS=$((12 * 60))
 
 URLS=(
-  "https://servicio-logistica-latest.onrender.com"
+  "https://donatrack-logistica-ppm0.onrender.com"
   "https://donatrack-donaciones-jjlb.onrender.com"
   "https://donatrack-incentivos-jjgy.onrender.com"
   "https://donatrack-notificaciones-497j.onrender.com"
