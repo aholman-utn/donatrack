@@ -20,4 +20,5 @@ public class DonacionSegmentadaHistorialDTO {
     private EstadoDonacionSegmentada estado;
     private Long entidadBeneficiariaAsignadaId;
     private String entidadBeneficiariaNombre;
+    private java.util.List<BienHistorialDTO> bienes;
 }
