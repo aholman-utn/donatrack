@@ -211,14 +211,22 @@ public class DonanteService {
         return this.donanteRepository.find(email);
     }
 
-    private static final PageRequest RESULTADOS_BUSQUEDA = PageRequest.of(0, 20);
+    private static final PageRequest RESULTADOS_BUSQUEDA = PageRequest.of(0, 5);
 
-    public List<Donante> buscarPorCorreo(String email) {
-        return donanteRepository.findByEmailFragment(email, RESULTADOS_BUSQUEDA);
+    public PaginaResponse<Donante> buscarPorCorreo(String email, int pagina, int tamanio) {
+        Page<Donante> page = donanteRepository.findByEmailFragment(email, crearPageRequest(pagina, tamanio));
+        return PaginaResponse.desde(page);
     }
 
-    public List<Donante> buscarPorNombre(String nombre) {
-        return donanteRepository.findByNombreFragment(nombre, RESULTADOS_BUSQUEDA);
+    public PaginaResponse<Donante> buscarPorNombre(String nombre, int pagina, int tamanio) {
+        Page<Donante> page = donanteRepository.findByNombreFragment(nombre, crearPageRequest(pagina, tamanio));
+        return PaginaResponse.desde(page);
+    }
+
+    private PageRequest crearPageRequest(int pagina, int tamanio) {
+        int paginaIndexada = Math.max(1, pagina) - 1;
+        int tamanioAcotado = Math.min(Math.max(1, tamanio), 100);
+        return PageRequest.of(paginaIndexada, tamanioAcotado, Sort.by("id"));
     }
 
     public List<Donante> buscarPorDni(String dni) {
