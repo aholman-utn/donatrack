@@ -224,6 +224,28 @@ public class DonacionService {
         return PaginaResponse.desde(page);
     }
 
+    private List<com.tp.donatrack.dtos.BienHistorialDTO> mapBienes(DonacionSegmentada segmento) {
+        if (segmento.getBienes() == null) {
+            return List.of();
+        }
+        return segmento.getBienes().stream()
+                .map(bien -> {
+                    var dto = com.tp.donatrack.dtos.BienHistorialDTO.builder()
+                            .id(bien.getId())
+                            .nombre(bien.getNombre())
+                            .descripcion(bien.getDescripcion())
+                            .foto(bien.getFoto());
+                    if (bien instanceof com.tp.donatrack.domain.bien.BienPerecedero perecedero) {
+                        dto.tipo("PERECEDERO").fechaVencimiento(perecedero.getFechaVencimiento());
+                    } else if (bien instanceof com.tp.donatrack.domain.bien.BienDuradero duradero) {
+                        dto.tipo("DURADERO")
+                                .estadoBien(duradero.getEstado() == null ? null : duradero.getEstado().name());
+                    }
+                    return dto.build();
+                })
+                .collect(Collectors.toList());
+    }
+
     private DonacionHistorialDTO mapToDTO(Donacion donacion) {
         List<DonacionSegmentadaHistorialDTO> segmentadas = donacion.getDonacionesSegmentadas().stream()
                 .map(ds -> DonacionSegmentadaHistorialDTO.builder()
@@ -236,6 +258,7 @@ public class DonacionService {
                         .estado(ds.getEstado())
                         .entidadBeneficiariaAsignadaId(ds.getEntidadBeneficiariaAsignadaId())
                         .entidadBeneficiariaNombre(ds.getEntidadBeneficiariaNombre())
+                        .bienes(mapBienes(ds))
                         .build())
                 .collect(Collectors.toList());
 
