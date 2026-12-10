@@ -8,7 +8,8 @@ import org.springframework.context.annotation.Import;
 import com.tp.commons.config.RabbitMQCommonsConfig;
 
 @SpringBootApplication
-@Import({ RabbitMQCommonsConfig.class, CommonsSecurityConfig.class, com.tp.commons.config.ServiceToken.class })
+@Import({ RabbitMQCommonsConfig.class, CommonsSecurityConfig.class, com.tp.commons.config.ServiceToken.class,
+        com.tp.commons.config.OpenApiConfig.class })
 public class LogisticaApplication {
 
     public static void main(String[] args) {

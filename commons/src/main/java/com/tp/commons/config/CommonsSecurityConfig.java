@@ -36,6 +36,9 @@ public class CommonsSecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Documentacion de la API (Swagger UI y OpenAPI): publica en cada servicio.
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/publico/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/donantes/identidad").hasAuthority("SCOPE_DONANTE_LOOKUP")
                         .requestMatchers(HttpMethod.GET, "/entidadBeneficiaria/identidad").hasAuthority("SCOPE_ENTIDAD_REGISTRATION")

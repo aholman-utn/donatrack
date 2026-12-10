@@ -9,7 +9,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootApplication
-@Import(CommonsSecurityConfig.class)
+@Import({ CommonsSecurityConfig.class, com.tp.commons.config.OpenApiConfig.class })
 public class IamApplication {
     public static void main(String[] args) {
         SpringApplication.run(IamApplication.class, args);
