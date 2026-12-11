@@ -1,0 +1,24 @@
+package com.tp.commons.dtos;
+
+import org.springframework.data.domain.Page;
+import java.util.List;
+
+public record PaginaResponse<T>(
+        List<T> contenido,
+        int paginaActual,
+        int tamanioPagina,
+        long totalElementos,
+        int totalPaginas,
+        boolean tieneSiguiente
+) {
+    public static <T> PaginaResponse<T> desde(Page<T> page) {
+        return new PaginaResponse<>(
+                page.getContent(),
+                page.getNumber() + 1,
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.hasNext()
+        );
+    }
+}

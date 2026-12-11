@@ -1,6 +1,7 @@
 package com.tp.donatrack.repositories;
 
 import com.tp.donatrack.domain.donante.Donante;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -27,15 +28,20 @@ public interface DonanteRepository extends JpaRepository<Donante, Long> {
             + "WHERE m.tipoNotificador = com.tp.commons.domain.notificador.TipoNotificador.EMAIL AND LOWER(m.valor) = LOWER(:email)")
     List<Donante> findByEmail(@Param("email") String email);
 
-    @Query("""
+    @Query(value = """
             SELECT DISTINCT d FROM Donante d JOIN d.persona p JOIN p.mediosDeContacto m
             WHERE m.tipoNotificador = com.tp.commons.domain.notificador.TipoNotificador.EMAIL
                 AND LOCATE(LOWER(:fragmento), LOWER(m.valor)) > 0
             ORDER BY d.id
-            """)
-    List<Donante> findByEmailFragment(@Param("fragmento") String fragmento, Pageable pagina);
+            """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT d) FROM Donante d JOIN d.persona p JOIN p.mediosDeContacto m
+                    WHERE m.tipoNotificador = com.tp.commons.domain.notificador.TipoNotificador.EMAIL
+                        AND LOCATE(LOWER(:fragmento), LOWER(m.valor)) > 0
+                    """)
+    Page<Donante> findByEmailFragment(@Param("fragmento") String fragmento, Pageable pagina);
 
-    @Query("""
+    @Query(value = """
             SELECT d FROM Donante d JOIN d.persona p
             WHERE (TYPE(p) = PersonaHumana AND
                     LOCATE(LOWER(:fragmento), LOWER(CONCAT(TREAT(p AS PersonaHumana).nombre,
@@ -43,8 +49,16 @@ public interface DonanteRepository extends JpaRepository<Donante, Long> {
                 OR (TYPE(p) = PersonaJuridica AND
                     LOCATE(LOWER(:fragmento), LOWER(TREAT(p AS PersonaJuridica).razonSocial)) > 0)
             ORDER BY d.id
-            """)
-    List<Donante> findByNombreFragment(@Param("fragmento") String fragmento, Pageable pagina);
+            """,
+            countQuery = """
+                    SELECT COUNT(d) FROM Donante d JOIN d.persona p
+                    WHERE (TYPE(p) = PersonaHumana AND
+                            LOCATE(LOWER(:fragmento), LOWER(CONCAT(TREAT(p AS PersonaHumana).nombre,
+                                CONCAT(' ', TREAT(p AS PersonaHumana).apellido)))) > 0)
+                        OR (TYPE(p) = PersonaJuridica AND
+                            LOCATE(LOWER(:fragmento), LOWER(TREAT(p AS PersonaJuridica).razonSocial)) > 0)
+                    """)
+    Page<Donante> findByNombreFragment(@Param("fragmento") String fragmento, Pageable pagina);
 
     @Query("""
             SELECT d FROM Donante d JOIN TREAT(d.persona AS PersonaHumana) p

@@ -1,6 +1,7 @@
 package com.tp.donatrack.services;
 
 import com.tp.commons.domain.notificador.TipoNotificador;
+import com.tp.commons.dtos.PaginaResponse;
 import com.tp.commons.services.notificador.NotificacionQueueClient;
 
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
@@ -28,6 +29,7 @@ import com.tp.donatrack.dtos.*;
 import com.tp.commons.dtos.incentivos.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -136,13 +138,16 @@ public class DonanteService {
     }
 
     // READ
-    public List<Donante> listarTodos(int pagina) {
-        // Las páginas expuestas por la API empiezan en 1; PageRequest empieza en 0.
+    public PaginaResponse<Donante> listarTodos(int pagina, int tamanio) {
         int paginaIndexada = Math.max(1, pagina) - 1;
-        return donanteRepository.findAll(PageRequest.of(paginaIndexada, 50, Sort.by("id")))
-                .getContent();
-    }
+        int tamanioAcotado = Math.min(Math.max(1, tamanio), 100);
 
+        Page<Donante> page = donanteRepository.findAll(
+                PageRequest.of(paginaIndexada, tamanioAcotado, Sort.by("id"))
+        );
+
+        return PaginaResponse.desde(page);
+    }
     // UPDATE
     public Donante actualizar(Long id, Persona personaActualizada) {
         Donante donante = buscarDonantePorId(id);
@@ -206,14 +211,22 @@ public class DonanteService {
         return this.donanteRepository.find(email);
     }
 
-    private static final PageRequest RESULTADOS_BUSQUEDA = PageRequest.of(0, 20);
+    private static final PageRequest RESULTADOS_BUSQUEDA = PageRequest.of(0, 5);
 
-    public List<Donante> buscarPorCorreo(String email) {
-        return donanteRepository.findByEmailFragment(email, RESULTADOS_BUSQUEDA);
+    public PaginaResponse<Donante> buscarPorCorreo(String email, int pagina, int tamanio) {
+        Page<Donante> page = donanteRepository.findByEmailFragment(email, crearPageRequest(pagina, tamanio));
+        return PaginaResponse.desde(page);
     }
 
-    public List<Donante> buscarPorNombre(String nombre) {
-        return donanteRepository.findByNombreFragment(nombre, RESULTADOS_BUSQUEDA);
+    public PaginaResponse<Donante> buscarPorNombre(String nombre, int pagina, int tamanio) {
+        Page<Donante> page = donanteRepository.findByNombreFragment(nombre, crearPageRequest(pagina, tamanio));
+        return PaginaResponse.desde(page);
+    }
+
+    private PageRequest crearPageRequest(int pagina, int tamanio) {
+        int paginaIndexada = Math.max(1, pagina) - 1;
+        int tamanioAcotado = Math.min(Math.max(1, tamanio), 100);
+        return PageRequest.of(paginaIndexada, tamanioAcotado, Sort.by("id"));
     }
 
     public List<Donante> buscarPorDni(String dni) {

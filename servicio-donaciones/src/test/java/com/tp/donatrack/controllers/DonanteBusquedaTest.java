@@ -43,12 +43,26 @@ class DonanteBusquedaTest {
         persona.agregarMedioDeContacto("EMAIL", "ana@example.test");
         Donante donante = donanteService.registrar(persona);
 
-        mvc.perform(get("/donantes/buscar").param("email", "ANA@EXAMPLE")
+        mvc.perform(get("/donantes/buscar/email").param("email", "ANA@EXAMPLE")
+                        .param("pagina", "1").param("tamanio", "10")
                         .header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(donante.getId().intValue()))
-                .andExpect(jsonPath("$[0].nombre").value("Ana Pérez"))
-                .andExpect(jsonPath("$[0].email").value("ana@example.test"));
+                .andExpect(jsonPath("$.contenido[0].id").value(donante.getId().intValue()))
+                .andExpect(jsonPath("$.contenido[0].nombre").value("Ana Pérez"))
+                .andExpect(jsonPath("$.contenido[0].email").value("ana@example.test"))
+                .andExpect(jsonPath("$.contenido[0].tipoDonante").value("HUMANA"))
+                .andExpect(jsonPath("$.paginaActual").value(1))
+                .andExpect(jsonPath("$.tamanioPagina").value(10))
+                .andExpect(jsonPath("$.totalElementos").value(1));
+
+        mvc.perform(get("/donantes/buscar/nombre").param("nombre", "ana")
+                        .param("pagina", "1").param("tamanio", "5")
+                        .header("Authorization", "Bearer test-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].id").value(donante.getId().intValue()))
+                .andExpect(jsonPath("$.contenido[0].tipoDonante").value("HUMANA"))
+                .andExpect(jsonPath("$.paginaActual").value(1))
+                .andExpect(jsonPath("$.tamanioPagina").value(5));
 
         mvc.perform(get("/donantes/dni").param("dni", "30.123.456")
                         .header("Authorization", "Bearer test-token"))
@@ -62,6 +76,7 @@ class DonanteBusquedaTest {
         autenticar("DONANTE");
 
         mvc.perform(get("/donantes/buscar").param("email", "ana")
+                        .param("pagina", "1").param("tamanio", "10")
                         .header("Authorization", "Bearer test-token"))
                 .andExpect(status().isForbidden());
     }

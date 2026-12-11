@@ -1,10 +1,13 @@
 package com.tp.donatrack.controllers;
 
 import com.tp.commons.domain.notificador.TipoNotificador;
+import com.tp.commons.dtos.PaginaResponse;
 import com.tp.commons.dtos.notificador.NotificacionRequestDTO;
 import com.tp.commons.services.notificador.NotificacionQueueClient;
 import com.tp.donatrack.domain.persona.Persona;
 import com.tp.donatrack.domain.persona.PersonaHumana;
+import com.tp.donatrack.domain.persona.PersonaJuridica;
+import com.tp.donatrack.domain.persona.TipoPersona;
 import com.tp.donatrack.dtos.ImportacionResponseDTO;
 import com.tp.donatrack.dtos.CrearPersonaHumanaRequest;
 import com.tp.donatrack.dtos.CrearPersonaJuridicaRequest;
@@ -40,9 +43,10 @@ public class DonanteController {
 
     // GET /donantes → listar todos
     @GetMapping
-    public ResponseEntity<List<Donante>> listarTodos(
-            @RequestParam(name = "pagina", defaultValue = "1") int pagina) {
-        return ResponseEntity.ok(donanteService.listarTodos(pagina));
+    public ResponseEntity<PaginaResponse<Donante>> listarTodos(
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina,
+            @RequestParam(name = "tamanio", defaultValue = "50") int tamanio) {
+        return ResponseEntity.ok(donanteService.listarTodos(pagina, tamanio));
     }
 
     // GET /donantes/{id} → busca un donante por id
@@ -56,23 +60,27 @@ public class DonanteController {
     }
 
     @GetMapping({"/buscar", "/buscar/email"})
-    public ResponseEntity<List<DonanteEncontrado>> buscarPorCorreo(@RequestParam String email) {
+    public ResponseEntity<PaginaResponse<Donante>> buscarPorCorreo(
+            @RequestParam String email,
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina,
+            @RequestParam(name = "tamanio", defaultValue = "50") int tamanio) {
         String correo = email.strip();
         if (!correo.matches("\\S{2,254}")) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(donanteService.buscarPorCorreo(correo).stream()
-                .map(DonanteEncontrado::desde).toList());
+        return ResponseEntity.ok(donanteService.buscarPorCorreo(correo, pagina, tamanio));
     }
 
     @GetMapping("/buscar/nombre")
-    public ResponseEntity<List<DonanteEncontrado>> buscarPorNombre(@RequestParam String nombre) {
+    public ResponseEntity<PaginaResponse<Donante>> buscarPorNombre(
+            @RequestParam String nombre,
+            @RequestParam(name = "pagina", defaultValue = "1") int pagina,
+            @RequestParam(name = "tamanio", defaultValue = "50") int tamanio) {
         String fragmento = nombre.strip();
         if (!fragmento.matches(".{2,254}")) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(donanteService.buscarPorNombre(fragmento).stream()
-                .map(DonanteEncontrado::desde).toList());
+        return ResponseEntity.ok(donanteService.buscarPorNombre(fragmento, pagina, tamanio));
     }
 
     @GetMapping("/dni")
@@ -85,7 +93,7 @@ public class DonanteController {
                 .map(DonanteEncontrado::desde).toList());
     }
 
-    public record DonanteEncontrado(Long id, String nombre, String email, String dni) {
+    public record DonanteEncontrado(Long id, String nombre, String email, String dni, TipoPersona tipoDonante) {
         static DonanteEncontrado desde(Donante donante) {
             Persona persona = donante.getPersona();
             String email = persona.getMediosDeContacto().stream()
@@ -96,7 +104,9 @@ public class DonanteController {
                     .findFirst()
                     .orElse(null);
             String dni = persona instanceof PersonaHumana humana ? humana.getNroDocumento() : null;
-            return new DonanteEncontrado(donante.getId(), donante.getNombreCompleto(), email, dni);
+            TipoPersona tipoDonante = persona instanceof PersonaHumana ? TipoPersona.HUMANA
+                    : persona instanceof PersonaJuridica ? TipoPersona.JURIDICA : null;
+            return new DonanteEncontrado(donante.getId(), donante.getNombreCompleto(), email, dni, tipoDonante);
         }
     }
 

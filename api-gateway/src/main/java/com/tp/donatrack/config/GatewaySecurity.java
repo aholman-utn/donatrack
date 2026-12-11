@@ -27,6 +27,10 @@ public class GatewaySecurity {
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers("/api/auth/**").permitAll()
                         .pathMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Documentacion de la API: Swagger UI del gateway, que reune la de todos los servicios.
+                        .pathMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/**", "/webjars/**",
+                                "/docs/*/v3/api-docs", "/docs/*/v3/api-docs/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/publico/**", "/incentivos/publico/ranking-mensual-top3").permitAll()
                         .pathMatchers("/donantes/identidad", "/donantes/registro-publico").denyAll()
                         .pathMatchers(HttpMethod.GET, "/donantes/me/**", "/incentivos/misiones",

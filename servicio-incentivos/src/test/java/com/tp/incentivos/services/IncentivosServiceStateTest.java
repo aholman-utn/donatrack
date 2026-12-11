@@ -45,7 +45,7 @@ public class IncentivosServiceStateTest {
         when(eventoRepo.findByEventId(any())).thenReturn(Optional.empty());
         when(eventoRepo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        InsigniasRestClient insigniasStub = new InsigniasRestClient(null, "http://dummy") {
+        InsigniasRestClient insigniasStub = new InsigniasRestClient(null, "http://dummy", "") {
             @Override
             public void notificarInsigniaObtenida(String donante, String titulo, String descripcion) {}
         };

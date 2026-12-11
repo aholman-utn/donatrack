@@ -1,8 +1,9 @@
 package com.tp.incentivos.clients;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
@@ -11,36 +12,34 @@ import java.util.Map;
 
 @Component
 public class InsigniasRestClient {
-
-    private static final Logger logger = LoggerFactory.getLogger(InsigniasRestClient.class);
     private final RestTemplate restTemplate;
     private final String n8nWebhookUrl;
+    private final String webhookToken;
 
     public InsigniasRestClient(
             RestTemplate restTemplate,
-            @Value("${n8n.webhook.url}") String n8nWebhookUrl) {
+            @Value("${n8n.webhook.url}") String n8nWebhookUrl,
+            @Value("${n8n.webhook.token:}") String webhookToken) {
         this.restTemplate = restTemplate;
         this.n8nWebhookUrl = n8nWebhookUrl;
+        this.webhookToken = webhookToken;
     }
 
     public void notificarInsigniaObtenida(
             String nombreDonante,
             String tituloMision,
-            String descripcionMision
-    ) {
-        try {
-            logger.info("Enviando notificación a n8n para el usuario: {}", nombreDonante);
+            String descripcionMision) {
+        Map<String, String> body = new HashMap<>();
+        body.put("user", nombreDonante);
+        body.put("nombreMision", tituloMision);
+        body.put("descripcion", descripcionMision);
 
-            Map<String, String> body = new HashMap<>();
-            body.put("user", nombreDonante);
-            body.put("nombreMision", tituloMision);
-            body.put("descripcion", descripcionMision);
-
-            restTemplate.postForObject(this.n8nWebhookUrl, body, String.class);
-
-            logger.info("Notificación enviada a n8n exitosamente.");
-        } catch (Exception e) {
-            logger.error("Error al notificar a n8n: {}", e.getMessage());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        if (!webhookToken.isBlank()) {
+            headers.set("X-Donatrack-Webhook-Token", webhookToken);
         }
+
+        restTemplate.postForEntity(n8nWebhookUrl, new HttpEntity<>(body, headers), Void.class);
     }
 }
