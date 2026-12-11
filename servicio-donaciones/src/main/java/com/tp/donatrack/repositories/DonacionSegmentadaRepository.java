@@ -22,6 +22,42 @@ public interface DonacionSegmentadaRepository extends JpaRepository<DonacionSegm
     List<DonacionSegmentada> findByEstadoAndRutaLogisticaIdIsNullOrderByIdAsc(EstadoDonacionSegmentada estado);
     List<DonacionSegmentada> findByRutaLogisticaIdIn(java.util.Collection<String> rutas);
 
+    /**
+     * Fila liviana de un segmento para el panel de logística: solo columnas propias y la unidad de
+     * la subcategoría. Evita cargar bienes, historial y comprobante (relaciones EAGER), que en la
+     * base remota hacían tardar /estados más que el timeout de logística.
+     */
+    interface FilaLogistica {
+        Long getId();
+        Long getEntidadId();
+        String getEntidad();
+        int getCantidad();
+        com.tp.commons.domain.donaciones.Unidad getUnidad();
+        EstadoDonacionSegmentada getEstado();
+        String getRutaId();
+        java.time.LocalDateTime getLlegada();
+    }
+
+    @org.springframework.data.jpa.repository.Query("""
+            select s.id as id, s.entidadBeneficiariaAsignadaId as entidadId, s.entidadBeneficiariaNombre as entidad,
+                   s.cantidad as cantidad, sub.unidad as unidad, s.estado as estado,
+                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada
+            from DonacionSegmentada s left join s.subCategoria sub
+            where s.rutaLogisticaId in :rutas
+            order by s.id
+            """)
+    List<FilaLogistica> filasPorRutas(java.util.Collection<String> rutas);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select s.id as id, s.entidadBeneficiariaAsignadaId as entidadId, s.entidadBeneficiariaNombre as entidad,
+                   s.cantidad as cantidad, sub.unidad as unidad, s.estado as estado,
+                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada
+            from DonacionSegmentada s left join s.subCategoria sub
+            where s.estado = :estado and s.rutaLogisticaId is null
+            order by s.id
+            """)
+    List<FilaLogistica> filasDisponibles(EstadoDonacionSegmentada estado);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select s from DonacionSegmentada s where s.id = :id")
     java.util.Optional<DonacionSegmentada> bloquear(Long id);
