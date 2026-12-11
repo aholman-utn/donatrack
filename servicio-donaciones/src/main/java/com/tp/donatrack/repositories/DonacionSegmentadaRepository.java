@@ -36,13 +36,17 @@ public interface DonacionSegmentadaRepository extends JpaRepository<DonacionSegm
         EstadoDonacionSegmentada getEstado();
         String getRutaId();
         java.time.LocalDateTime getLlegada();
+        Long getDonacionId();
+        String getDonacion();
+        String getSubcategoria();
     }
 
     @org.springframework.data.jpa.repository.Query("""
             select s.id as id, s.entidadBeneficiariaAsignadaId as entidadId, s.entidadBeneficiariaNombre as entidad,
                    s.cantidad as cantidad, sub.unidad as unidad, s.estado as estado,
-                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada
-            from DonacionSegmentada s left join s.subCategoria sub
+                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada,
+                   d.id as donacionId, d.descripcion as donacion, sub.descripcion as subcategoria
+            from Donacion d join d.donacionesSegmentadas s left join s.subCategoria sub
             where s.rutaLogisticaId in :rutas
             order by s.id
             """)
@@ -51,12 +55,19 @@ public interface DonacionSegmentadaRepository extends JpaRepository<DonacionSegm
     @org.springframework.data.jpa.repository.Query("""
             select s.id as id, s.entidadBeneficiariaAsignadaId as entidadId, s.entidadBeneficiariaNombre as entidad,
                    s.cantidad as cantidad, sub.unidad as unidad, s.estado as estado,
-                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada
-            from DonacionSegmentada s left join s.subCategoria sub
+                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada,
+                   d.id as donacionId, d.descripcion as donacion, sub.descripcion as subcategoria
+            from Donacion d join d.donacionesSegmentadas s left join s.subCategoria sub
             where s.estado = :estado and s.rutaLogisticaId is null
             order by s.id
             """)
     List<FilaLogistica> filasDisponibles(EstadoDonacionSegmentada estado);
+
+    /** Id y descripcion de la donacion de cada segmento: [idSegmento, idDonacion, descripcion]. */
+    @org.springframework.data.jpa.repository.Query("""
+            select s.id, d.id, d.descripcion from Donacion d join d.donacionesSegmentadas s where s.id in :ids
+            """)
+    List<Object[]> donacionesDeSegmentos(java.util.Collection<Long> ids);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select s from DonacionSegmentada s where s.id = :id")

@@ -82,6 +82,19 @@ class LogisticaDonacionesControllerTest {
         assertEquals("ASIGNACION_REALIZADA", s.estado());
         assertEquals("panel-ruta-1", s.rutaId());
         assertNull(s.llegada());
+        assertEquals("Donacion Sillas", s.donacion(), "muestra la descripcion de la donacion, no solo el id");
+        assertEquals("Sillas", s.subcategoria());
+        assertNotNull(s.donacionId());
+    }
+
+    @Test
+    void reservarTambienDevuelveDonacionYSubcategoria() {
+        List<SegmentoLogistico> resultado = controller.reservar("panel-ruta-2", List.of(disponible));
+
+        assertEquals(1, resultado.size());
+        assertEquals("Donacion Mesas", resultado.getFirst().donacion());
+        assertEquals("Mesas", resultado.getFirst().subcategoria());
+        assertNotNull(resultado.getFirst().donacionId());
     }
 
     @Test

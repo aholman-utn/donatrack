@@ -76,6 +76,6 @@ class PanelLogisticaControllerTest {
     }
 
     private SegmentoLogistico segmento(long id, String direccion) {
-        return new SegmentoLogistico(id, id, "Entidad", direccion, 1, "UNIDADES", "ASIGNACION_REALIZADA", null, null);
+        return new SegmentoLogistico(id, id, "Entidad", direccion, 1, "UNIDADES", "ASIGNACION_REALIZADA", null, null, 1L, "Donacion", "Sillas");
     }
 }

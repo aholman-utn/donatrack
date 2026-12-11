@@ -100,16 +100,22 @@ public class LogisticaDonacionesController {
     private List<SegmentoLogistico> datos(List<DonacionSegmentada> seleccion) {
         var ids = seleccion.stream().map(DonacionSegmentada::getEntidadBeneficiariaAsignadaId)
                 .filter(Objects::nonNull).distinct().toList();
+        Map<Long, Object[]> donacionPorSegmento = seleccion.isEmpty() ? Map.of()
+                : segmentos.donacionesDeSegmentos(seleccion.stream().map(DonacionSegmentada::getId).toList()).stream()
+                .collect(Collectors.toMap(fila -> (Long) fila[0], Function.identity(), (a, b) -> a));
         Map<Long, EntidadBeneficiaria> porPersona = entidades.findAllByDatosDeEntidadIdIn(ids).stream()
                 .collect(Collectors.toMap(e -> e.getDatosDeEntidad().getId(), Function.identity()));
         return seleccion.stream().map(s -> {
             EntidadBeneficiaria entidad = porPersona.get(s.getEntidadBeneficiariaAsignadaId());
             var direccion = entidad == null ? null : entidad.getDatosDeEntidad().getDireccion();
             var unidad = s.getSubCategoria() == null ? null : s.getSubCategoria().getUnidad();
+            Object[] donacion = donacionPorSegmento.get(s.getId());
             return new SegmentoLogistico(s.getId(), s.getEntidadBeneficiariaAsignadaId(),
                     s.getEntidadBeneficiariaNombre(), direccion == null ? null : direccion.getDireccion(),
                     s.getCantidad(), unidad == null ? null : unidad.name(), s.getEstado().getNombre(),
-                    s.getRutaLogisticaId(), s.getLlegadaLogistica());
+                    s.getRutaLogisticaId(), s.getLlegadaLogistica(),
+                    donacion == null ? null : (Long) donacion[1], donacion == null ? null : (String) donacion[2],
+                    s.getSubCategoria() == null ? null : s.getSubCategoria().getDescripcion());
         }).toList();
     }
 
@@ -123,7 +129,8 @@ public class LogisticaDonacionesController {
         return filas.stream().map(f -> new SegmentoLogistico(f.getId(), f.getEntidadId(), f.getEntidad(),
                 f.getEntidadId() == null ? null : direcciones.get(f.getEntidadId()),
                 f.getCantidad(), f.getUnidad() == null ? null : f.getUnidad().name(),
-                f.getEstado() == null ? null : f.getEstado().getNombre(), f.getRutaId(), f.getLlegada())).toList();
+                f.getEstado() == null ? null : f.getEstado().getNombre(), f.getRutaId(), f.getLlegada(),
+                f.getDonacionId(), f.getDonacion(), f.getSubcategoria())).toList();
     }
 
     @ExceptionHandler(ResponseStatusException.class)
