@@ -1,6 +1,7 @@
 package com.tp.donatrack.controllers;
 
 import com.tp.donatrack.dtos.DonacionPublicaDTO;
+import com.tp.donatrack.dtos.TopDonanteMesDTO;
 import com.tp.donatrack.services.DonacionPublicaService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,5 +37,11 @@ public class PublicoController {
     @GetMapping("/entregas")
     public ResponseEntity<List<DonacionPublicaDTO>> entregas() {
         return ResponseEntity.ok(donacionPublicaService.entregasParaMapa());
+    }
+
+    /** GET /api/publico/top-donante-mes — primer puesto (o empates) del mes calendario vigente */
+    @GetMapping("/top-donante-mes")
+    public ResponseEntity<List<TopDonanteMesDTO>> topDonanteMes() {
+        return ResponseEntity.ok(donacionPublicaService.topDonanteDelMes());
     }
 }

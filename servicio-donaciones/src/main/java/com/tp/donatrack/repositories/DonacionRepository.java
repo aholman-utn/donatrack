@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -17,6 +18,22 @@ import java.util.List;
  */
 @Repository
 public interface DonacionRepository extends JpaRepository<Donacion, Long> {
+
+    /**
+     * Cuenta las donaciones registradas por cada donante en el intervalo semiabierto
+     * {@code [inicio, fin)}, ordenadas de mayor a menor cantidad.
+     */
+    @Query("""
+            SELECT d.donante, COUNT(d)
+            FROM Donacion d
+            WHERE d.fechaIngreso >= :inicio AND d.fechaIngreso < :fin
+              AND d.donante IS NOT NULL
+            GROUP BY d.donante
+            ORDER BY COUNT(d) DESC
+            """)
+    List<Object[]> contarDonacionesPorDonanteEnPeriodo(
+            @Param("inicio") Date inicio,
+            @Param("fin") Date fin);
 
     /** Devuelve las donaciones de un donante. */
     @Query("SELECT d FROM Donacion d WHERE d.donante.id = :donanteId")

@@ -1,18 +1,25 @@
 package com.tp.donatrack.services;
 
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
+import com.tp.donatrack.domain.donante.Donante;
 import com.tp.donatrack.domain.entidad.EntidadBeneficiaria;
 import com.tp.donatrack.domain.persona.PersonaJuridica;
 import com.tp.donatrack.domain.trazabilidad.EventoTrazabilidad;
 import com.tp.donatrack.domain.ubicacion.Direccion;
 import com.tp.donatrack.dtos.DonacionPublicaDTO;
+import com.tp.donatrack.dtos.TopDonanteMesDTO;
 import com.tp.donatrack.repositories.DonacionRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -27,14 +34,54 @@ import java.util.stream.Collectors;
 public class DonacionPublicaService {
 
     private static final String ENTREGADA = "ENTREGADA";
+    private static final ZoneId ZONA_ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
 
     private final DonacionRepository donacionRepository;
     private final EntidadBeneficiariaService entidadBeneficiariaService;
+    private final Clock clock;
 
+    @Autowired
     public DonacionPublicaService(DonacionRepository donacionRepository,
                                   EntidadBeneficiariaService entidadBeneficiariaService) {
+        this(donacionRepository, entidadBeneficiariaService, Clock.system(ZONA_ARGENTINA));
+    }
+
+    DonacionPublicaService(DonacionRepository donacionRepository,
+                           EntidadBeneficiariaService entidadBeneficiariaService,
+                           Clock clock) {
         this.donacionRepository = donacionRepository;
         this.entidadBeneficiariaService = entidadBeneficiariaService;
+        this.clock = clock;
+    }
+
+    /**
+     * Devuelve el primer puesto (o los donantes empatados en el primer puesto)
+     * con mayor cantidad de donaciones registradas en el mes calendario vigente.
+     */
+    @Transactional(readOnly = true)
+    public List<TopDonanteMesDTO> topDonanteDelMes() {
+        YearMonth mesActual = YearMonth.now(clock.withZone(ZONA_ARGENTINA));
+        Date inicio = Date.from(mesActual.atDay(1).atStartOfDay(ZONA_ARGENTINA).toInstant());
+        Date fin = Date.from(mesActual.plusMonths(1).atDay(1).atStartOfDay(ZONA_ARGENTINA).toInstant());
+
+        List<Object[]> resultados = donacionRepository.contarDonacionesPorDonanteEnPeriodo(inicio, fin);
+        if (resultados == null || resultados.isEmpty()) {
+            return List.of();
+        }
+
+        long maxDonaciones = ((Number) resultados.get(0)[1]).longValue();
+        if (maxDonaciones <= 0) {
+            return List.of();
+        }
+
+        return resultados.stream()
+                .filter(fila -> ((Number) fila[1]).longValue() == maxDonaciones)
+                .map(fila -> {
+                    Donante donante = (Donante) fila[0];
+                    String nombre = donante != null ? donante.getNombreCompleto() : "Donante Anónimo";
+                    return new TopDonanteMesDTO(nombre, maxDonaciones, mesActual.getYear(), mesActual.getMonthValue());
+                })
+                .toList();
     }
 
     /** Entregas de los últimos 30 días, de la más reciente a la más vieja. */

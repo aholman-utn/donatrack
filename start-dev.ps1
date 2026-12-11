@@ -15,11 +15,14 @@ Write-Host "`n[1/3] Verificando e iniciando contenedores Docker (RabbitMQ, n8n).
 if (Get-Command docker -ErrorAction SilentlyContinue) {
     try {
         docker compose -f herramientas/docker-compose.yml up -d
-        if ($LASTEXITCODE -ne 0) { throw "Docker Compose fallo." }
-        Write-Host "  ✅ Contenedores Docker iniciados correctamente." -ForegroundColor Green
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  ⚠️ Advertencia: Algunos contenedores de Docker no pudieron iniciar (ej. puerto 3000 en uso). Continuando..." -ForegroundColor DarkYellow
+        } else {
+            Write-Host "  ✅ Contenedores Docker iniciados correctamente." -ForegroundColor Green
+        }
     }
     catch {
-        throw "No se pudo iniciar Docker Compose. Verifica Docker Desktop."
+        Write-Host "  ⚠️ Advertencia: Error al ejecutar Docker Compose. Continuando..." -ForegroundColor DarkYellow
     }
 }
 else {

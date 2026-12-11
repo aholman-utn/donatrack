@@ -13,6 +13,7 @@ import com.tp.incentivos.repositories.MisionRepository;
 import com.tp.incentivos.dtos.EntregaDonacionDTO;
 import com.tp.incentivos.dtos.RankingItemDTO;
 import com.tp.incentivos.dtos.RankingMensualItemDTO;
+import com.tp.incentivos.dtos.RankingMensualPublicoDTO;
 import com.tp.incentivos.services.IncentivosService;
 import com.tp.incentivos.services.RankingMensualService;
 import com.tp.incentivos.services.ServicioRanking;
@@ -105,6 +106,20 @@ public class IncentivosController {
     @GetMapping("/ranking/mensual/periodos")
     public ResponseEntity<List<Map<String, Integer>>> obtenerPeriodosRankingMensual() {
         return ResponseEntity.ok(rankingMensualService.obtenerPeriodosDisponibles());
+    }
+
+    @GetMapping("/publico/ranking-mensual-top3")
+    public ResponseEntity<List<RankingMensualPublicoDTO>> obtenerRankingMensualTop3Publico() {
+        List<RankingMensualPublicoDTO> top3 = rankingMensualService.obtenerRanking(null, null).stream()
+                .filter(r -> r.getPosicion() <= 3)
+                .map(r -> new RankingMensualPublicoDTO(
+                        r.getAnio(),
+                        r.getMes(),
+                        r.getPosicion(),
+                        r.getNombreDonante(),
+                        r.getMisionesCompletadas()))
+                .toList();
+        return ResponseEntity.ok(top3);
     }
 
     @GetMapping("/donantes/{donanteId}/metricas")

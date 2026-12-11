@@ -63,9 +63,12 @@ public class DonacionService {
     private void evaluarDonacionRegistradaGrpc(Donante donante, Donacion donacion) {
         if (incentivosGrpcClient == null || donante == null || donacion == null) return;
         try {
+            var primeraSegmentada = donacion.getDonacionesSegmentadas().isEmpty()
+                    ? null
+                    : donacion.getDonacionesSegmentadas().get(0);
             IndicadoresDonanteDTO ind = donanteService.calcularIndicadores(
                     donante.getId(),
-                    null,
+                    primeraSegmentada,
                     List.of("CANTIDAD_BIENES", "MESES_CONSECUTIVOS", "CATEGORIAS_DISTINTAS", "ENTREGAS_EXITOSAS_TOTALES"));
 
             EvaluarEventoDonacionRequest req = EvaluarEventoDonacionRequest.newBuilder()

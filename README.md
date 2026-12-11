@@ -92,6 +92,8 @@ El proyecto usa **JUnit 5** con `maven-surefire-junit5-tree-reporter` para una s
 ./mvnw spring-boot:run -pl servicio-incentivos                                  
 ./mvnw spring-boot:run -pl servicio-notificaciones                                  
 ./mvnw spring-boot:run -pl servicio-logistica
+./mvnw spring-boot:run -pl api-gateway
+./mvnw spring-boot:run -pl servicio-iam
 
 
 ## Capas

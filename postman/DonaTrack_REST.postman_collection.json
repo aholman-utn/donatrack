@@ -17,6 +17,213 @@
   },
   "item": [
     {
+      "name": "00 - Demo Defensa Cátedra (Flujo Completo)",
+      "description": "Ejecutar en orden 1 -> 5 para demostrar creación de donante, donación, entrega por gRPC y otorgamiento de insignia.",
+      "item": [
+        {
+          "name": "1. Login Admin (Obtener JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.token) { pm.environment.set('service_token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@donatrack.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": "http://localhost:8084/api/auth/login"
+          }
+        },
+        {
+          "name": "1b. Crear Entidad Beneficiaria Demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.id) { pm.environment.set('entidad_prueba_id', json.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razonSocial\": \"Comedor Demo Cátedra\",\n  \"tipo\": \"ONG\",\n  \"rubro\": \"Asistencia\",\n  \"direccion\": {\n    \"calle1\": \"Av Gaona\",\n    \"calle2\": \"Repetto\",\n    \"altura\": 1700,\n    \"sinAltura\": false,\n    \"piso\": 1,\n    \"cuerpo\": 0,\n    \"departamento\": \"C\",\n    \"ciudadNombre\": \"CABA\",\n    \"provinciaNombre\": \"Buenos Aires\",\n    \"paisNombre\": \"Argentina\"\n  },\n  \"representantes\": [\n    { \"nombre\": \"Juan\", \"apellido\": \"Pérez\", \"nroDocumento\": 30123456 }\n  ],\n  \"mediosDeContacto\": [\n    { \"medio\": \"EMAIL\", \"valor\": \"comedor.demo@donatrack.com\" }\n  ],\n  \"medioPredeterminado\": {\n    \"EMAIL\": \"comedor.demo@donatrack.com\"\n  }\n}"
+            },
+            "url": "{{donaciones_base_url}}/entidadBeneficiaria"
+          }
+        },
+        {
+          "name": "1c. Crear Necesidad de Arroz para la Entidad Demo",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entidadBeneficiariaId\": {{entidad_prueba_id}},\n  \"descripcion\": \"Necesidad de Arroz para Demo\",\n  \"cantidadRequerida\": 10,\n  \"subCategoria\": {\n    \"categoria\": \"ALIMENTOS\",\n    \"descripcion\": \"Arroz\",\n    \"unidad\": \"KG\"\n  }\n}"
+            },
+            "url": "{{donaciones_base_url}}/api/necesidades"
+          }
+        },
+        {
+          "name": "2. Crear Donante Demo (Dispara gRPC ActualizarDatosDonante)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.id) { pm.environment.set('donante_prueba_id', json.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Demo\",\n  \"apellido\": \"Catedra\",\n  \"dni\": \"99887766\",\n  \"mediosDeContacto\": [\n    { \"medio\": \"EMAIL\", \"valor\": \"demo.catedra@donatrack.com\", \"preferido\": true }\n  ]\n}"
+            },
+            "url": "{{donaciones_base_url}}/donantes/humano"
+          }
+        },
+        {
+          "name": "3. Registrar Donación (Dispara gRPC DONACION_REGISTRADA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.id) { pm.environment.set('donacion_prueba_id', json.id); }",
+                  "if (json.donacionesSegmentadas && json.donacionesSegmentadas.length > 0) {",
+                  "  pm.environment.set('segmento_prueba_id', json.donacionesSegmentadas[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donanteId\": {{donante_prueba_id}},\n  \"descripcion\": \"Donación Demo Cátedra\",\n  \"bienes\": [\n    {\n      \"tipo\": \"PERECEDERO\",\n      \"nombre\": \"Lentejas\",\n      \"descripcion\": \"Lata de lentejas\",\n      \"foto\": \"lentejas.jpg\",\n      \"fechaVencimiento\": \"2026-12-31T23:59:59.000Z\",\n      \"subCategoria\": { \"categoria\": \"ALIMENTOS\", \"descripcion\": \"Arroz\", \"unidad\": \"KG\" }\n    }\n  ]\n}"
+            },
+            "url": "{{donaciones_base_url}}/donaciones"
+          }
+        },
+        {
+          "name": "3b. Buscar Entidad Compatible (Ranking Matchmaking)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (Array.isArray(json.coincidencias) && json.coincidencias.length > 0) {",
+                  "  pm.environment.set('entidad_prueba_id', json.coincidencias[0].id);",
+                  "} else if (Array.isArray(json.entidadesPropuestas) && json.entidadesPropuestas.length > 0) {",
+                  "  pm.environment.set('entidad_prueba_id', json.entidadesPropuestas[0].id);",
+                  "} else if (Array.isArray(json.rankingSubAtendidos) && json.rankingSubAtendidos.length > 0) {",
+                  "  pm.environment.set('entidad_prueba_id', json.rankingSubAtendidos[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{donaciones_base_url}}/matchmaking/ranking?donacionSegmentadaId={{segmento_prueba_id}}"
+          }
+        },
+        {
+          "name": "3c. Asignar Entidad a Segmento (Matchmaking)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donacionSegmentadaId\": {{segmento_prueba_id}},\n  \"entidadBeneficiariaId\": {{entidad_prueba_id}}\n}"
+            },
+            "url": "{{donaciones_base_url}}/matchmaking/asignar"
+          }
+        },
+        {
+          "name": "3d. Transicionar a Lista para Entregar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{donaciones_base_url}}/trazabilidad/{{donacion_prueba_id}}/{{segmento_prueba_id}}/transicionar/lista_entregar?actor=ADMIN"
+          }
+        },
+        {
+          "name": "3e. Transicionar a En Planificación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{donaciones_base_url}}/trazabilidad/{{donacion_prueba_id}}/{{segmento_prueba_id}}/transicionar/planificacion?actor=ADMIN"
+          }
+        },
+        {
+          "name": "3f. Transicionar a En Traslado",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{donaciones_base_url}}/trazabilidad/{{donacion_prueba_id}}/{{segmento_prueba_id}}/transicionar/en_traslado?actor=ADMIN"
+          }
+        },
+        {
+          "name": "4. Entregar Donación (Dispara gRPC ENTREGA_CONFIRMADA)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donacionSegmentadaId\": {{segmento_prueba_id}}\n}"
+            },
+            "url": "{{donaciones_base_url}}/donaciones/entregar",
+            "description": "Esperar ~5 segundos (job IncentivosEntregas) para que se envíe el evento gRPC a Incentivos y se otorgue la insignia."
+          }
+        },
+        {
+          "name": "5. Verificar Insignia Otorgada en Incentivos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{incentivos_base_url}}/incentivos/donantes/:donanteId/insignias",
+              "host": ["{{incentivos_base_url}}"],
+              "path": ["incentivos", "donantes", ":donanteId", "insignias"],
+              "variable": [{ "key": "donanteId", "value": "{{donante_prueba_id}}" }]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Donaciones",
       "item": [
         {
