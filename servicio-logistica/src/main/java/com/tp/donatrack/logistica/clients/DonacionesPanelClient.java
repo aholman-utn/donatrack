@@ -9,6 +9,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,10 +22,16 @@ public class DonacionesPanelClient {
     private static final ParameterizedTypeReference<List<SegmentoLogistico>> SEGMENTOS = new ParameterizedTypeReference<>() {};
     private final RestClient http;
 
-    public DonacionesPanelClient(@Value("${services.donaciones.url:http://localhost:8080}") String url, ServiceToken token) {
+    /**
+     * Timeouts en ms, configurables. Donaciones corre en Render free y consulta una base remota:
+     * con 8 s de lectura, /estados se cortaba y el panel de recorridos daba 500.
+     */
+    public DonacionesPanelClient(@Value("${services.donaciones.url:http://localhost:8080}") String url, ServiceToken token,
+                                 @Value("${services.donaciones.connect-timeout-ms:5000}") int connectTimeout,
+                                 @Value("${services.donaciones.read-timeout-ms:30000}") int readTimeout) {
         var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(3000);
-        factory.setReadTimeout(8000);
+        factory.setConnectTimeout(connectTimeout);
+        factory.setReadTimeout(readTimeout);
         http = RestClient.builder().baseUrl(url + "/interno/logistica").requestFactory(factory)
                 .requestInterceptor((request, body, next) -> {
                     request.getHeaders().setBearerAuth(token.emitir("LOGISTICA_DONACIONES"));
@@ -64,6 +71,10 @@ public class DonacionesPanelClient {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Donaciones no pudo completar la operación.");
         } catch (ResourceAccessException error) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Donaciones no está disponible. Volvé a intentar.");
+        } catch (RestClientException error) {
+            // Un timeout al leer la respuesta llega como RestClientException (no ResourceAccessException):
+            // sin este catch salia como 500.
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Donaciones tardó demasiado en responder. Volvé a intentar.");
         }
     }
 }

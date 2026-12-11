@@ -24,6 +24,12 @@ public interface EntidadBeneficiariaRepository extends JpaRepository<EntidadBene
     /** Busca por id de la persona jurídica, que es lo que guarda DonacionSegmentada.entidadBeneficiariaAsignadaId. */
     List<EntidadBeneficiaria> findAllByDatosDeEntidadIdIn(java.util.Collection<Long> personaJuridicaIds);
 
+    /** Direcciones de entrega por id de persona jurídica, sin cargar la entidad completa. */
+    @org.springframework.data.jpa.repository.Query("""
+            select p.id, d from PersonaJuridica p join p.direccion d where p.id in :personaJuridicaIds
+            """)
+    List<Object[]> direccionesPorPersona(java.util.Collection<Long> personaJuridicaIds);
+
     /** Persiste la entidad beneficiaria. */
     default EntidadBeneficiaria create(EntidadBeneficiaria entidad) {
         return save(entidad);
