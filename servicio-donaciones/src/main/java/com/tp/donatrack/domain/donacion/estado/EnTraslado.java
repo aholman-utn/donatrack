@@ -45,6 +45,10 @@ public class EnTraslado extends EstadoDonacionSegmentada {
     @Override
     public void registrarEntregaFallida(DonacionSegmentada donacion, String actor, String justificacion) {
         donacion.transicionar(new EntregaFallida(), actor, justificacion);
+        donacion.setEntidadBeneficiariaAsignadaId(null);
+        donacion.setEntidadBeneficiariaNombre(null);
+        donacion.setRutaLogisticaId(null);
+        donacion.setLlegadaLogistica(null);
         // Regla de negocio: devuelta a depósito tras entrega fallida
         donacion.transicionar(new EnDeposito(), "Sistema", "Donación devuelta al depósito tras entrega fallida");
     }

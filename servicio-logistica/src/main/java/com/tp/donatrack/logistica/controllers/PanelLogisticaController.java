@@ -1,6 +1,7 @@
 package com.tp.donatrack.logistica.controllers;
 
 import com.tp.commons.dtos.logistica.SegmentoLogistico;
+import com.tp.commons.dtos.logistica.TrazaSegmentoLogistico;
 import com.tp.donatrack.logistica.clients.DonacionesPanelClient;
 import com.tp.donatrack.logistica.domain.Envio;
 import com.tp.donatrack.logistica.domain.EstadoEnvio;
@@ -61,14 +62,38 @@ public class PanelLogisticaController {
         if (lista.isEmpty()) return List.of();
         var estados = donaciones.estados(lista.stream().map(Ruta::getId).toList()).stream()
                 .collect(Collectors.groupingBy(SegmentoLogistico::rutaId));
-        return lista.stream().map(ruta -> new Recorrido(ruta, estados.getOrDefault(ruta.getId(), List.of())))
-                .filter(recorrido -> esCompletada(recorrido) == completadas).toList();
+        var segmentosIds = lista.stream().filter(r -> r.getSegmentosPanel() != null)
+                .flatMap(r -> r.getSegmentosPanel().stream()).distinct().toList();
+        var datosPorId = donaciones.estadosSegmentos(segmentosIds).stream()
+                .collect(Collectors.toMap(SegmentoLogistico::id, segmento -> segmento));
+        var trazas = donaciones.trazas(segmentosIds).stream()
+                .collect(Collectors.toMap(TrazaSegmentoLogistico::segmentoId, TrazaSegmentoLogistico::eventos));
+        return lista.stream().map(ruta -> {
+                    var segmentosRuta = estados.getOrDefault(ruta.getId(), List.of()).stream()
+                            .collect(Collectors.toMap(SegmentoLogistico::id, segmento -> segmento));
+                    if (ruta.getSegmentosPanel() != null) {
+                        for (Long id : ruta.getSegmentosPanel()) {
+                            if (!segmentosRuta.containsKey(id) && datosPorId.containsKey(id)) {
+                                SegmentoLogistico segmento = datosPorId.get(id);
+                                segmentosRuta.put(id, new SegmentoLogistico(segmento.id(), segmento.entidadId(),
+                                        segmento.entidad(), segmento.direccion(), segmento.cantidad(), segmento.unidad(),
+                                        segmento.estado(), ruta.getId(), segmento.llegada(), segmento.donacionId(),
+                                        segmento.donacion(), segmento.subcategoria()));
+                            }
+                        }
+                    }
+                    return new Recorrido(ruta, List.copyOf(segmentosRuta.values()));
+                })
+                .filter(recorrido -> esFinalizada(recorrido, trazas) == completadas).toList();
     }
 
-    private boolean esCompletada(Recorrido recorrido) {
+    private boolean esFinalizada(Recorrido recorrido, java.util.Map<Long, List<TrazaSegmentoLogistico.Evento>> trazas) {
         return recorrido.ruta().getSegmentosPanel() != null && !recorrido.ruta().getSegmentosPanel().isEmpty()
-                && recorrido.ruta().getSegmentosPanel().stream().allMatch(id -> recorrido.segmentos().stream()
-                .anyMatch(segmento -> segmento.id().equals(id) && "ENTREGADA".equals(segmento.estado())));
+                && recorrido.ruta().getSegmentosPanel().stream().allMatch(id -> {
+                    var eventos = trazas.getOrDefault(id, List.of());
+                    return eventos.stream().anyMatch(e -> "ENTREGADA".equals(e.estadoNuevo())
+                            || "ENTREGA_FALLIDA".equals(e.estadoNuevo()));
+                });
     }
 
     @PostMapping("/rutas")
@@ -140,7 +165,7 @@ public class PanelLogisticaController {
         donaciones.llegada(id, segmentoId);
     }
 
-    @PostMapping("/rutas/{id}/segmentos/{segmentoId}/fallar")
+    @PostMapping({"/rutas/{id}/segmentos/{segmentoId}/fallar", "/rutas/{id}/{segmentoId}/fallar"})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void fallar(@PathVariable String id, @PathVariable Long segmentoId,
                        @RequestBody(required = false) FalloEntregaRequest request) {

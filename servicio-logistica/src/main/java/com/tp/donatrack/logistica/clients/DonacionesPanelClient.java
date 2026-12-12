@@ -2,6 +2,7 @@ package com.tp.donatrack.logistica.clients;
 
 import com.tp.commons.config.ServiceToken;
 import com.tp.commons.dtos.logistica.SegmentoLogistico;
+import com.tp.commons.dtos.logistica.TrazaSegmentoLogistico;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -45,6 +46,15 @@ public class DonacionesPanelClient {
 
     public List<SegmentoLogistico> estados(List<String> rutas) {
         return ejecutar(() -> http.post().uri("/estados").body(rutas).retrieve().body(SEGMENTOS));
+    }
+
+    public List<SegmentoLogistico> estadosSegmentos(List<Long> segmentos) {
+        return ejecutar(() -> http.post().uri("/estados-segmentos").body(segmentos).retrieve().body(SEGMENTOS));
+    }
+
+    public List<TrazaSegmentoLogistico> trazas(List<Long> segmentos) {
+        return ejecutar(() -> http.post().uri("/trazas").body(segmentos)
+                .retrieve().body(new ParameterizedTypeReference<List<TrazaSegmentoLogistico>>() {}));
     }
 
     public List<SegmentoLogistico> reservar(String ruta, List<Long> segmentos) {

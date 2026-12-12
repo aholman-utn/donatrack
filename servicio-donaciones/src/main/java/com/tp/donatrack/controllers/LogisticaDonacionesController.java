@@ -1,6 +1,7 @@
 package com.tp.donatrack.controllers;
 
 import com.tp.commons.dtos.logistica.SegmentoLogistico;
+import com.tp.commons.dtos.logistica.TrazaSegmentoLogistico;
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.donacion.EstadoDonacionSegmentada;
 import com.tp.donatrack.domain.entidad.EntidadBeneficiaria;
@@ -40,6 +41,26 @@ public class LogisticaDonacionesController {
     @Transactional(readOnly = true)
     public List<SegmentoLogistico> estados(@RequestBody List<String> rutas) {
         return rutas.isEmpty() ? List.of() : filas(segmentos.filasPorRutas(rutas));
+    }
+
+    @PostMapping("/estados-segmentos")
+    @Transactional(readOnly = true)
+    public List<SegmentoLogistico> estadosSegmentos(@RequestBody List<Long> ids) {
+        return ids == null || ids.isEmpty() ? List.of() : filas(segmentos.filasPorIds(ids));
+    }
+
+    @PostMapping("/trazas")
+    @Transactional(readOnly = true)
+    public List<TrazaSegmentoLogistico> trazas(@RequestBody List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        return segmentos.findAllById(ids.stream().filter(Objects::nonNull).distinct().toList()).stream().map(segmento -> {
+            Long id = segmento.getId();
+            var eventos = segmento.getHistorial().stream().map(evento -> new TrazaSegmentoLogistico.Evento(
+                    evento.getEstadoAnterior() == null ? null : evento.getEstadoAnterior().getNombre(),
+                    evento.getEstadoNuevo() == null ? null : evento.getEstadoNuevo().getNombre(),
+                    evento.getFecha() == null ? null : evento.getFecha().toString(), evento.getDescripcion())).toList();
+            return new TrazaSegmentoLogistico(id, eventos);
+        }).toList();
     }
 
     @PostMapping("/{ruta}/reservar")

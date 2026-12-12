@@ -58,6 +58,17 @@ public interface DonacionSegmentadaRepository extends JpaRepository<DonacionSegm
                    s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada,
                    d.id as donacionId, d.descripcion as donacion, sub.descripcion as subcategoria
             from Donacion d join d.donacionesSegmentadas s left join s.subCategoria sub
+            where s.id in :ids
+            order by s.id
+            """)
+    List<FilaLogistica> filasPorIds(java.util.Collection<Long> ids);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select s.id as id, s.entidadBeneficiariaAsignadaId as entidadId, s.entidadBeneficiariaNombre as entidad,
+                   s.cantidad as cantidad, sub.unidad as unidad, s.estado as estado,
+                   s.rutaLogisticaId as rutaId, s.llegadaLogistica as llegada,
+                   d.id as donacionId, d.descripcion as donacion, sub.descripcion as subcategoria
+            from Donacion d join d.donacionesSegmentadas s left join s.subCategoria sub
             where s.estado = :estado and s.rutaLogisticaId is null
             order by s.id
             """)
