@@ -104,13 +104,13 @@ public class IncentivosController {
     }
 
     @GetMapping("/ranking/mensual/periodos")
-    public ResponseEntity<List<Map<String, Integer>>> obtenerPeriodosRankingMensual() {
+    public ResponseEntity<List<Map<String, Object>>> obtenerPeriodosRankingMensual() {
         return ResponseEntity.ok(rankingMensualService.obtenerPeriodosDisponibles());
     }
 
     @GetMapping("/publico/ranking-mensual-top3")
     public ResponseEntity<List<RankingMensualPublicoDTO>> obtenerRankingMensualTop3Publico() {
-        List<RankingMensualPublicoDTO> top3 = rankingMensualService.obtenerRanking(null, null).stream()
+        List<RankingMensualPublicoDTO> top3 = rankingMensualService.obtenerRankingMesActual().stream()
                 .filter(r -> r.getPosicion() <= 3)
                 .map(r -> new RankingMensualPublicoDTO(
                         r.getAnio(),

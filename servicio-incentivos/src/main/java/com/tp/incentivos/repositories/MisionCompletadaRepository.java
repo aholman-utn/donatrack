@@ -12,5 +12,9 @@ public interface MisionCompletadaRepository extends JpaRepository<MisionCompleta
 
     List<MisionCompletada> findByFechaCompletadoBetween(LocalDateTime inicio, LocalDateTime fin);
 
+    /** Intervalo semiabierto: fechaCompletado >= inicio AND fechaCompletado < finExclusivo. */
+    List<MisionCompletada> findByFechaCompletadoGreaterThanEqualAndFechaCompletadoLessThan(
+            LocalDateTime inicio, LocalDateTime finExclusivo);
+
     List<MisionCompletada> findByDonanteIdOrderByFechaCompletadoDesc(Long donanteId);
 }
