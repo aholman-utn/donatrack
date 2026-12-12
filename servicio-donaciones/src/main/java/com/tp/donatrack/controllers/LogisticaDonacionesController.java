@@ -87,6 +87,22 @@ public class LogisticaDonacionesController {
         segmento.registrarLlegadaADestino("Logística");
     }
 
+    public record FalloEntregaRequest(String motivo) {}
+
+    @PostMapping("/{ruta}/{id}/fallar")
+    @Transactional
+    public void fallar(@PathVariable String ruta, @PathVariable Long id,
+                       @RequestBody(required = false) FalloEntregaRequest request) {
+        DonacionSegmentada segmento = bloquear(List.of(id)).getFirst();
+        validarRuta(ruta, segmento);
+        if (!EstadoDonacionSegmentada.EN_TRASLADO.equals(segmento.getEstado())) {
+            throw conflicto("Solo se puede registrar un fallo para una donación en traslado.");
+        }
+        String motivo = request == null || request.motivo() == null || request.motivo().isBlank()
+                ? "Recepción rechazada / Chofer no pudo entregar" : request.motivo().trim();
+        segmento.registrarEntregaFallida("Logística", motivo);
+    }
+
     private List<DonacionSegmentada> bloquear(List<Long> ids) {
         return ids.stream().distinct().sorted()
                 .map(id -> segmentos.bloquear(id).orElseThrow(() -> conflicto("No existe el segmento #" + id)))

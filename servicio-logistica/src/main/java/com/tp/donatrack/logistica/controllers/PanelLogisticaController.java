@@ -140,6 +140,20 @@ public class PanelLogisticaController {
         donaciones.llegada(id, segmentoId);
     }
 
+    @PostMapping("/rutas/{id}/segmentos/{segmentoId}/fallar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void fallar(@PathVariable String id, @PathVariable Long segmentoId,
+                       @RequestBody(required = false) FalloEntregaRequest request) {
+        Ruta ruta = rutaLista(id);
+        if (!ruta.getSegmentosPanel().contains(segmentoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El segmento no pertenece a la ruta.");
+        }
+        String motivo = request == null ? null : request.motivo();
+        donaciones.fallar(id, segmentoId, motivo);
+    }
+
+    public record FalloEntregaRequest(String motivo) {}
+
     private Ruta rutaLista(String id) {
         return rutas.findById(id).filter(Ruta::isPanelListo)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la ruta."));

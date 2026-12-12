@@ -59,6 +59,13 @@ public class DonacionesPanelClient {
         ejecutar(() -> http.post().uri("/{ruta}/{id}/llegada", ruta, segmento).retrieve().toBodilessEntity());
     }
 
+    public void fallar(String ruta, Long segmento, String motivo) {
+        ejecutar(() -> http.post().uri("/{ruta}/{id}/fallar", ruta, segmento)
+                .body(new FalloEntregaRequest(motivo)).retrieve().toBodilessEntity());
+    }
+
+    private record FalloEntregaRequest(String motivo) {}
+
     private <T> T ejecutar(Supplier<T> operacion) {
         try {
             return operacion.get();
