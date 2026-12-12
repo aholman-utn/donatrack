@@ -3,8 +3,9 @@ package com.tp.donatrack.logistica;
 import com.tp.donatrack.logistica.domain.*;
 import com.tp.donatrack.logistica.repository.*;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
@@ -21,9 +22,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@Disabled("Migrado de JPA/MySQL a MongoDB - pendiente adaptar configuración de prueba")
 @ActiveProfiles("test")
 @Import(LogisticaMongoPersistenceTest.TestConfig.class)
+@Execution(ExecutionMode.SAME_THREAD)
 public class LogisticaMongoPersistenceTest {
 
         @TestConfiguration
@@ -128,6 +129,12 @@ public class LogisticaMongoPersistenceTest {
                 Ruta rutaGuardada = rutaRepository.save(ruta);
                 assertNotNull(rutaGuardada.getId());
                 assertEquals(1, rutaGuardada.getParadas().size());
+                assertEquals(List.of(envio.getId()), rutaGuardada.getParadas().get(0).getEnviosIds());
+
+                Ruta rutaRecuperada = rutaRepository.findById(rutaGuardada.getId()).orElseThrow();
+                assertEquals(camion.getId(), rutaRecuperada.getCamionId());
+                assertEquals(chofer.getId(), rutaRecuperada.getChoferId());
+                assertEquals(List.of(envio.getId()), rutaRecuperada.getParadas().get(0).getEnviosIds());
 
                 List<Envio> envios = envioRepository.findAll();
                 assertFalse(envios.isEmpty());
