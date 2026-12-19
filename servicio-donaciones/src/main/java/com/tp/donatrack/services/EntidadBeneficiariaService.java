@@ -38,6 +38,13 @@ public class EntidadBeneficiariaService {
     public EntidadBeneficiaria registrar(PersonaJuridica personaJuridica, String emailAcceso) {
         EntidadBeneficiaria entidadBeneficiaria = new EntidadBeneficiaria(personaJuridica);
         entidadBeneficiaria.setEmailAcceso(emailAcceso);
+        notificacionQueueClient.notificar(
+                personaJuridica.getTipoNotificadorPreferido(),
+                personaJuridica.getContactoPredeterminado(),
+                "Gracias por registrarte como entidad beneficiaria.",
+                "¡Bienvenido a Donatrack!",
+                personaJuridica.getId()
+        );
         return entidadBeneficiariaRepository.create(entidadBeneficiaria);
     }
 
@@ -123,9 +130,11 @@ public class EntidadBeneficiariaService {
         return entidadBeneficiariaRepository.findAllById(ids);
     }
 
-    /** Entidades por id de su persona jurídica (el id que guardan las donaciones segmentadas). */
-    public List<EntidadBeneficiaria> listarPorPersonaJuridicaIds(Collection<Long> personaJuridicaIds) {
-        return entidadBeneficiariaRepository.findAllByDatosDeEntidadIdIn(personaJuridicaIds);
+    public List<EntidadBeneficiaria> listarPorPersonaJuridicaIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return entidadBeneficiariaRepository.findByDatosDeEntidad_IdIn(ids);
     }
 
 }

@@ -49,6 +49,7 @@ services:
     environment:
       <<: *microservicio-env
       OTEL_SERVICE_NAME: "servicio-incentivos"
+      SPRING_DATASOURCE_URL: ${INCENTIVOS_DB_URL}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
       interval: 15s #Cada 15 segundos chequea internamente
@@ -67,6 +68,9 @@ services:
     environment:
       <<: *microservicio-env
       OTEL_SERVICE_NAME: "servicio-notificaciones"
+      SPRING_DATASOURCE_URL: ${NOTIFICACIONES_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
       interval: 15s
@@ -86,7 +90,7 @@ services:
       <<: *microservicio-env
       OTEL_SERVICE_NAME: "servicio-logistica"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health || exit 1"]
       interval: 3s
       timeout: 2s
       retries: 2
@@ -103,6 +107,7 @@ services:
     environment:
       <<: *microservicio-env
       OTEL_SERVICE_NAME: "servicio-iam"
+      SPRING_DATASOURCE_URL: ${IAM_DB_URL}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health || exit 1"]
       interval: 15s

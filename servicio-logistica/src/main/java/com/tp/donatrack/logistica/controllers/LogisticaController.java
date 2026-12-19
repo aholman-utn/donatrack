@@ -5,6 +5,8 @@ import com.tp.donatrack.logistica.domain.Camion;
 import com.tp.donatrack.logistica.domain.Chofer;
 import com.tp.donatrack.logistica.domain.Envio;
 import com.tp.donatrack.logistica.domain.Ruta;
+import com.tp.donatrack.logistica.dtos.ParadaConEnvios;
+import com.tp.donatrack.logistica.dtos.RutaConEstado;
 import com.tp.donatrack.logistica.services.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -68,8 +70,6 @@ public class LogisticaController {
 
     @PostMapping("/envios")
     public ResponseEntity<Envio> registrarEnvio(@RequestBody Envio envio) {
-        validarFlujoAnterior(envio.getId());
-        validarFlujoAnterior(envio.getRutaId());
         return ResponseEntity.ok(enviosService.registrarEnvio(envio));
     }
 
@@ -88,38 +88,28 @@ public class LogisticaController {
 
     @PostMapping("/rutas")
     public ResponseEntity<Ruta> registrarRuta(@RequestBody Ruta ruta) {
-        validarFlujoAnterior(ruta.getId());
-        if (ruta.getSegmentosPanel() != null || ruta.isPanelListo()) throw conflictoFlujo();
-        if (ruta.getParadas() != null) {
-            ruta.getParadas().forEach(parada -> {
-                if (parada.getEnviosIds() != null) parada.getEnviosIds().forEach(this::validarFlujoAnterior);
-            });
-        }
         return ResponseEntity.ok(rutaService.registrarRuta(ruta));
     }
 
     @GetMapping("/rutas")
-    public ResponseEntity<List<Ruta>> listarRutas() {
-        return ResponseEntity.ok(rutaService.listarRutas());
+    public ResponseEntity<List<RutaConEstado>> listarRutas() {
+        return ResponseEntity.ok(rutaService.listarRutasConEstado(false));
     }
 
     @PostMapping("/rutas/{id}/iniciar")
     public ResponseEntity<Void> iniciarRuta(@PathVariable("id") String id) {
-        validarFlujoAnterior(id);
         rutaService.iniciarRuta(id);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/envios/{id}/llegada")
     public ResponseEntity<Void> registrarLlegada(@PathVariable("id") String id) {
-        validarFlujoAnterior(id);
         enviosService.registrarLlegadaADestino(id);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/envios/{id}/recibir")
     public ResponseEntity<Void> recibirEnvio(@PathVariable("id") String id, @RequestBody(required = false) Map<String, String> body) {
-        validarFlujoAnterior(id);
         String detalles = (body != null) ? body.get("detalles") : null;
         enviosService.registrarEntregaExitosa(id, detalles);
         return ResponseEntity.ok().build();
@@ -127,16 +117,9 @@ public class LogisticaController {
 
     @PostMapping("/envios/{id}/fallar")
     public ResponseEntity<Void> fallarEnvio(@PathVariable("id") String id, @RequestBody(required = false) Map<String, String> body) {
-        validarFlujoAnterior(id);
         String motivo = (body != null) ? body.get("motivo") : null;
         enviosService.registrarEntregaFallida(id, motivo);
         return ResponseEntity.ok().build();
-    }
-    private void validarFlujoAnterior(String id) {
-        if (Ruta.esDelPanel(id)) throw conflictoFlujo();
-    }
-    private ResponseStatusException conflictoFlujo() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Este recorrido se gestiona desde el panel de Logística.");
     }
 
     private String texto(String valor, String campo) {
@@ -150,5 +133,10 @@ public class LogisticaController {
 
     private ResponseStatusException invalido(String detalle) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, detalle);
+    }
+
+    @GetMapping("/rutas/historial")
+    public ResponseEntity<List<RutaConEstado>> historialRutas() {
+        return ResponseEntity.ok(rutaService.listarRutasConEstado(true));
     }
 }

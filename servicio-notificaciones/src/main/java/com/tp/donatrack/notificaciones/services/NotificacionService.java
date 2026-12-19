@@ -47,7 +47,7 @@ public class NotificacionService {
     }
 
     public List<Notificacion> buscar(Long idPersona) {
-        return this.notificacionRepository.findByIdPersona(idPersona);
+        return this.notificacionRepository.findByIdPersonaOrderByFechaDesc(idPersona);
     }
 
     public List<Notificacion> buscarTodas() {

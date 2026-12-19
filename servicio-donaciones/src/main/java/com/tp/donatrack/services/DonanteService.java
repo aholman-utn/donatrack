@@ -119,9 +119,19 @@ public class DonanteService {
             return existentes.getFirst();
         }
 
+        notificacionQueueClient.notificar(
+                persona.getTipoNotificadorPreferido(),
+                persona.getContactoPredeterminado(),
+                "Gracias por registrarte como donante.",
+                "¡Bienvenido a Donatrack!",
+                persona.getId()
+        );
+
         persona.setId(null);
-        persona.reemplazarMedioDeContacto("EMAIL", email);
-        if (persona.getMedioPredeterminado() == null || persona.getTipoNotificadorPreferido() == TipoNotificador.EMAIL) {
+        if (
+            persona.getMedioPredeterminado() == null
+            || persona.getTipoNotificadorPreferido() == TipoNotificador.EMAIL
+        ) {
             persona.setMedioPredeterminado(Map.of("medio", "EMAIL", "valor", email));
         }
         persona.setFechaUltimaInteraccion(LocalDateTime.now());

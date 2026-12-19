@@ -2,6 +2,7 @@ package com.tp.donatrack.services;
 
 import com.tp.donatrack.domain.bien.SubCategoria;
 
+import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.entidad.EntidadBeneficiaria;
 
 import com.tp.donatrack.domain.necesidad.NecesidadExtraordinaria;
@@ -113,26 +114,23 @@ public class NecesidadService {
     }
 
     private NecesidadResponseDTO mapearADTO(NecesidadMaterial necesidad) {
-        NecesidadResponseDTO dto = NecesidadResponseDTO.builder()
+        int sumaDonaciones = necesidad.getDonaciones() == null ? 0
+                : necesidad.getDonaciones().stream()
+                .mapToInt(DonacionSegmentada::getCantidad)
+                .sum();
+
+        int cantidadCubierta = Math.max(necesidad.getCantidadRecibida(), sumaDonaciones);
+
+        return NecesidadResponseDTO.builder()
                 .id(necesidad.getId())
                 .entidadBeneficiariaId(necesidad.getEntidadBeneficiariaId())
                 .subCategoriaNombre(
                         necesidad.getSubCategoria() != null ? necesidad.getSubCategoria().getDescripcion() : null)
                 .cantidadSolicitada(necesidad.getCantidadObjetivo())
-                .cantidadCubierta(necesidad.getCantidadRecibida())
+                .cantidadCubierta(cantidadCubierta)
                 .fechaDelPedido(necesidad.getFechaDelPedido())
                 .estado(necesidad.getEstado().name())
                 .activa(necesidad.activo())
                 .build();
-
-        if (necesidad instanceof NecesidadRecurrente recurrente) {
-            dto.setTipoNecesidad("RECURRENTE");
-            dto.setDiasRecurrencia(recurrente.getDias());
-        } else if (necesidad instanceof NecesidadExtraordinaria extraordinaria) {
-            dto.setTipoNecesidad("EXTRAORDINARIA");
-            dto.setCausa(extraordinaria.getCausa());
-        }
-
-        return dto;
     }
 }

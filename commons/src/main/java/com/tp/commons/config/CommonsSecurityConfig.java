@@ -39,7 +39,11 @@ public class CommonsSecurityConfig {
                         // Documentacion de la API (Swagger UI y OpenAPI): publica en cada servicio.
                         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/publico/**", "/incentivos/publico/ranking-mensual-top3").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/publico/**",
+                                "/incentivos/publico/ranking-mensual-top3",
+                                "/api/comprobantes/{id}",
+                                "/img/**"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/donantes/identidad").hasAuthority("SCOPE_DONANTE_LOOKUP")
                         .requestMatchers(HttpMethod.GET, "/entidadBeneficiaria/identidad").hasAuthority("SCOPE_ENTIDAD_REGISTRATION")
                         .requestMatchers(HttpMethod.POST, "/entidadBeneficiaria/registro-publico").hasAuthority("SCOPE_ENTIDAD_REGISTRATION")
@@ -61,9 +65,8 @@ public class CommonsSecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/donantes/humano", "/donantes/juridico",
                                 "/donantes/importar").hasAnyAuthority("SCOPE_ADMIN", "SCOPE_SUPERVISOR")
                         .requestMatchers("/api/users/supervisores", "/api/users/administradores-logistica").hasAuthority("SCOPE_ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/logistica/camiones", "/api/logistica/choferes").hasAuthority("SCOPE_ADMIN_LOGISTICA")
-                        .requestMatchers(HttpMethod.POST, "/api/logistica/camiones", "/api/logistica/choferes").hasAuthority("SCOPE_ADMIN_LOGISTICA")
-                        .requestMatchers("/api/logistica/panel/**").hasAuthority("SCOPE_ADMIN_LOGISTICA")
+                        .requestMatchers(HttpMethod.GET, "/api/logistica/**", "/api/logistica/*").hasAuthority("SCOPE_ADMIN_LOGISTICA")
+                        .requestMatchers(HttpMethod.POST, "/api/logistica/**", "/api/logistica/*").hasAuthority("SCOPE_ADMIN_LOGISTICA")
                         .requestMatchers("/interno/logistica/**").hasAuthority("SCOPE_LOGISTICA_DONACIONES")
                         .requestMatchers(HttpMethod.POST, "/incentivos/entrega")
                                 .hasAnyAuthority("SCOPE_ADMIN", "SCOPE_SUPERVISOR", "SCOPE_DONACIONES_INCENTIVOS")
@@ -73,8 +76,9 @@ public class CommonsSecurityConfig {
                                 .hasAnyAuthority("SCOPE_ADMIN", "SCOPE_SUPERVISOR")
                         .requestMatchers(HttpMethod.GET, "/donantes", "/donantes/*/contacto-notificacion",
                                 "/donantes/ids-mision-actual", "/donantes/*/fecha-ultima-donacion",
-                                "/donaciones-segmentadas/indicadores/**")
-                                .hasAnyAuthority("SCOPE_ADMIN", "SCOPE_SUPERVISOR", "SCOPE_INCENTIVOS_DONACIONES")
+                                "/donaciones-segmentadas/indicadores/**",
+                                "/donaciones-segmentadas")
+                                .hasAnyAuthority("SCOPE_ADMIN", "SCOPE_ADMIN_LOGISTICA","SCOPE_SUPERVISOR", "SCOPE_INCENTIVOS_DONACIONES")
                         .requestMatchers(HttpMethod.PUT, "/donantes/*/resetear-progreso-racha")
                                 .hasAnyAuthority("SCOPE_ADMIN", "SCOPE_SUPERVISOR", "SCOPE_INCENTIVOS_DONACIONES")
                         .anyRequest().access(allOf(AuthenticatedAuthorizationManager.authenticated(),

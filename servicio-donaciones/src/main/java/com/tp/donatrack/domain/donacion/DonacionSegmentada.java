@@ -87,6 +87,16 @@ public class DonacionSegmentada {
     @JoinColumn(name = "id_comprobante")
     private ComprobanteRecepcionDonacion comprobanteRecepcionDonacion;
 
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @JoinColumn(name = "id_donacion_segmentada")
+    private List<FotoEntrega> fotosEntrega = new ArrayList<>();
+
+    public void agregarFotoEntrega(String url) {
+        if (url != null && !url.isBlank()) {
+            this.fotosEntrega.add(new FotoEntrega(url.trim()));
+        }
+    }
+
     protected DonacionSegmentada() {
     }
 

@@ -1,6 +1,7 @@
 package com.tp.donatrack.services;
 
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
+import com.tp.donatrack.domain.donacion.FotoEntrega;
 import com.tp.donatrack.domain.donante.Donante;
 import com.tp.donatrack.domain.entidad.EntidadBeneficiaria;
 import com.tp.donatrack.domain.persona.PersonaJuridica;
@@ -144,6 +145,12 @@ public class DonacionPublicaService {
         String categoria = s.getCategoriaBien() != null ? s.getCategoriaBien().name()
                 : (sub != null && sub.getCategoria() != null ? sub.getCategoria().name() : null);
 
+        List<String> fotosUrls = s.getFotosEntrega() == null ? List.of()
+                : s.getFotosEntrega().stream()
+                .map(FotoEntrega::getFotoUrl)
+                .filter(Objects::nonNull)
+                .toList();
+
         return new DonacionPublicaDTO(
                 s.getId(),
                 categoria,
@@ -154,7 +161,8 @@ public class DonacionPublicaService {
                 dir != null ? dir.getDireccion() : null,
                 dir != null ? dir.getLatitud() : null,
                 dir != null ? dir.getLongitud() : null,
-                fechaEntrega(s));
+                fechaEntrega(s),
+                fotosUrls);
     }
 
     /** Fecha del evento que pasó la donación a ENTREGADA; si no hay, la del comprobante. */

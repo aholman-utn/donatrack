@@ -82,17 +82,13 @@ public class LogisticaEventListener {
         DonacionSegmentada segmentada = donacionSegmentadaRepository.findById(evento.getDonacionSegmentadaId()).orElse(null);
         if (segmentada != null && segmentada.getRutaLogisticaId() != null) return;
         if (segmentada != null) {
-            if (EstadoDonacionSegmentada.EN_TRASLADO.equals(segmentada.getEstado())) {
-                String motivo = evento.getDetalles() != null ? evento.getDetalles() : "Entrega fallida reportada por logística";
-                segmentada.registrarEntregaFallida("Sistema (RabbitMQ)", motivo);
-                logger.info("Entrega fallida registrada para donación segmentada ID {}", evento.getDonacionSegmentadaId());
+            String motivo = evento.getDetalles() != null ? evento.getDetalles() : "Entrega fallida reportada por logística";
+            segmentada.registrarEntregaFallida("Sistema (RabbitMQ)", motivo);
+            logger.info("Entrega fallida registrada para donación segmentada ID {}", evento.getDonacionSegmentadaId());
 
-                donacionSegmentadaRepository.save(segmentada);
+            donacionSegmentadaRepository.save(segmentada);
 
-                trazabilidadService.notificarEntregaNoSatisfactoria(segmentada, motivo);
-            } else {
-                logger.warn("Transición rechazada. La donación ID {} está en estado {}, no se puede registrar entrega fallida.", segmentada.getId(), segmentada.getEstado());
-            }
+            trazabilidadService.notificarEntregaNoSatisfactoria(segmentada, motivo);
         } else {
             logger.warn("Donación segmentada ID {} no encontrada localmente", evento.getDonacionSegmentadaId());
         }
@@ -127,10 +123,20 @@ public class LogisticaEventListener {
 
     private void procesarLlegadaADestino(EventoLogisticaDTO evento) {
         DonacionSegmentada segmentada = donacionSegmentadaRepository.findById(evento.getDonacionSegmentadaId()).orElse(null);
-        if (segmentada != null && segmentada.getRutaLogisticaId() != null) return;
+        if (segmentada != null && segmentada.getRutaLogisticaId() != null) {
+            logger.info("Evento LLEGADA_A_DESTINO ignorado para donación segmentada ID {} porque pertenece a rutaLogisticaId={}",
+                    segmentada.getId(), segmentada.getRutaLogisticaId());
+            return;
+        }
         if (segmentada != null) {
             segmentada.registrarLlegadaADestino("Sistema (RabbitMQ Listener)");
-            logger.info("Donación segmentada ID {} marcada como en destino (esperando confirmación)", segmentada.getId());
+            if (segmentada.getLlegadaLogistica() == null) {
+                segmentada.setLlegadaLogistica(
+                        evento.getTimestamp() != null ? evento.getTimestamp() : java.time.LocalDateTime.now()
+                );
+            }
+            logger.info("Donación segmentada ID {} marcada como en destino (llegadaLogistica={})",
+                    segmentada.getId(), segmentada.getLlegadaLogistica());
             donacionSegmentadaRepository.save(segmentada);
         } else {
             logger.warn("Donación segmentada ID {} no encontrada localmente", evento.getDonacionSegmentadaId());

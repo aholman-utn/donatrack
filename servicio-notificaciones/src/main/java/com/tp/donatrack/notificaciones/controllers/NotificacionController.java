@@ -4,7 +4,10 @@ import com.tp.commons.dtos.notificador.NotificacionRequestDTO;
 import com.tp.donatrack.notificaciones.domain.entities.Notificacion;
 import com.tp.donatrack.notificaciones.services.NotificacionService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.*;
@@ -52,5 +55,15 @@ public class NotificacionController {
     @GetMapping("/personas/{idPersona}")
     public List<Notificacion> buscarNotificacionesPorPersona(@PathVariable Long idPersona) {
         return this.notificacionService.buscar(idPersona);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<List<Notificacion>> buscarMisNotificaciones(@AuthenticationPrincipal Jwt jwt) {
+        String personaIdClaim = jwt.getClaimAsString("donante_id");
+        if (personaIdClaim == null || personaIdClaim.isBlank()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        Long idPersona = Long.valueOf(personaIdClaim);
+        return ResponseEntity.ok(this.notificacionService.buscar(idPersona));
     }
 }

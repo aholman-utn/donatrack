@@ -27,4 +27,13 @@ public class LogisticaQueueClient {
             throw new RuntimeException("Falló la comunicación con el broker para enviar el lote a logística: " + e.getMessage(), e);
         }
     }
+
+    public void confirmarEntregaPorEntidad(Long donacionSegmentadaId) {
+        if (donacionSegmentadaId == null) {
+            logger.warn("Se intentó notificar una confirmación de entrega con ID nulo.");
+            return;
+        }
+        rabbitTemplate.convertAndSend(RabbitMQCommonsConfig.COLA_CONFIRMACION_ENTREGA, donacionSegmentadaId);
+        logger.info("Notificación de entrega confirmada publicada en RabbitMQ para donación segmentada ID: {}", donacionSegmentadaId);
+    }
 }

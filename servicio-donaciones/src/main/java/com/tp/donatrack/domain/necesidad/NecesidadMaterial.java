@@ -86,8 +86,9 @@ public abstract class NecesidadMaterial {
 
     public void recibirBienes(int cantidadRecibida) {
         this.cantidadRecibida += cantidadRecibida;
-        if (cantidadFaltanteDelPedido() == 0)
+        if (cantidadFaltanteDelPedido() <= 0) {
             this.estado = EstadoNecesidad.SATISFECHO;
+        }
     }
 
     public void finalizarNecesidad() {

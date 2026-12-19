@@ -5,6 +5,8 @@ import com.tp.commons.dtos.logistica.EventoLogisticaDTO;
 import com.tp.commons.dtos.logistica.TipoEventoLogistica;
 import com.tp.donatrack.logistica.domain.*;
 import com.tp.donatrack.logistica.domain.planificacion.Planificacion;
+import com.tp.donatrack.logistica.dtos.ParadaConEnvios;
+import com.tp.donatrack.logistica.dtos.RutaConEstado;
 import com.tp.donatrack.logistica.repository.LogisticaEventRepository;
 import com.tp.donatrack.logistica.repository.RutaRepository;
 import com.tp.donatrack.logistica.clients.DonacionesQueueClient;
@@ -15,9 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -199,7 +200,7 @@ public class RutaService {
 
     @Transactional(readOnly = true)
     public List<Ruta> listarRutas() {
-        return rutaRepository.findAll();
+        return rutaRepository.findAllByOrderByFechaCreacionDesc();
     }
 
     @Transactional(readOnly = true)
@@ -212,5 +213,42 @@ public class RutaService {
     public Optional<Envio> buscarEnvioPorSegmentada(Long id) {
         if (id == null) return Optional.empty();
         return enviosService.buscarEnvioPorSegmentada(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RutaConEstado> listarRutasConEstado(boolean soloHistorial) {
+        List<Ruta> lista = listarRutas();
+        Map<String, Envio> enviosPorId = enviosService.listarEnvios().stream()
+                .collect(Collectors.toMap(Envio::getId, e -> e, (a, b) -> a));
+
+        return lista.stream()
+                .map(ruta -> {
+                    List<ParadaConEnvios> paradas = (ruta.getParadas() == null ? List.<Parada>of() : ruta.getParadas())
+                            .stream()
+                            .map(p -> {
+                                List<Envio> enviosParada = (p.getEnviosIds() == null ? List.<String>of() : p.getEnviosIds())
+                                        .stream()
+                                        .map(enviosPorId::get)
+                                        .filter(Objects::nonNull)
+                                        .toList();
+                                return new ParadaConEnvios(p.getOrden(), p.getDireccion(), enviosParada);
+                            })
+                            .toList();
+                    return new RutaConEstado(ruta, paradas);
+                })
+                .filter(rutaConEstado -> esRutaFinalizada(rutaConEstado) == soloHistorial)
+                .toList();
+    }
+
+
+    private boolean esRutaFinalizada(RutaConEstado rutaConEstado) {
+        List<Envio> envios = rutaConEstado.paradas().stream()
+                .flatMap(p -> p.envios().stream())
+                .toList();
+        if (envios.isEmpty()) return false;
+        return envios.stream().allMatch(e ->
+                e.getEstado() == EstadoEnvio.ENTREGADA
+                        || e.getEstado() == EstadoEnvio.NO_RECIBIDA
+        );
     }
 }
