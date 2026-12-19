@@ -15,7 +15,7 @@ public class RabbitMQCommonsConfig {
     public static final String LOGISTICA_EVENTOS_EXCHANGE = "logistica.eventos.exchange";
 
     public static final String COLA_PLANIFICAR = "logistica.planificar.queue";
-    public static final String COLA_EVENTOS_DONACIONES = "donaciones.logistica.eventos.queue.local";
+    public static final String COLA_EVENTOS_DONACIONES = "donaciones.logistica.eventos.queue";
     public static final String ROUTING_KEY_EVENTOS_DONACIONES = "logistica.eventos.donaciones";
 
     public static final String COLA_CONFIRMACION_ENTREGA = "logistica.eventos.confirmar.entrega";
