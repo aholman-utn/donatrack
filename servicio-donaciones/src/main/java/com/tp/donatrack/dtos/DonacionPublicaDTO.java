@@ -1,6 +1,7 @@
 package com.tp.donatrack.dtos;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Vista pública de una donación entregada, para la landing y el mapa.
@@ -20,5 +21,6 @@ public record DonacionPublicaDTO(
         String direccion,
         Double latitud,
         Double longitud,
-        LocalDateTime fechaEntrega
+        LocalDateTime fechaEntrega,
+        List<String> fotosUrls
 ) {}

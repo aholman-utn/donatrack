@@ -20,7 +20,11 @@ public class DonacionesQueueClient {
         try {
             logger.info("Publicando evento logístico '{}' al exchange de eventos.", evento.getTipoEvento());
             // Se usa el exchange de topic y el routing key logistica.eventos.donaciones (matchea con logistica.eventos.#)
-            rabbitTemplate.convertAndSend(RabbitMQCommonsConfig.LOGISTICA_EVENTOS_EXCHANGE, "logistica.eventos.donaciones", evento);
+            rabbitTemplate.convertAndSend(
+                    RabbitMQCommonsConfig.LOGISTICA_EVENTOS_EXCHANGE,
+                    RabbitMQCommonsConfig.ROUTING_KEY_EVENTOS_DONACIONES,
+                    evento
+            );
         } catch (Exception e) {
             logger.error("Error al publicar el evento logístico {} para la donación {}: {}",
                     evento.getTipoEvento(), evento.getDonacionSegmentadaId(), e.getMessage(), e);

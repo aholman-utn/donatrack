@@ -83,7 +83,7 @@ public class EntidadBeneficiaria {
         .orElseThrow(() -> new RuntimeException("La entidad no tiene una necesidad activa para la categoría: " + donacion.getSubCategoria()));
 
         necesidadCorrespondiente.recibirDonacion(donacion);
-        this.totalDonacionesRecibidas++;
+        this.totalDonacionesRecibidas += donacion.getCantidad();
     }
 
     public void incrementarDonacionesRecibidas() {

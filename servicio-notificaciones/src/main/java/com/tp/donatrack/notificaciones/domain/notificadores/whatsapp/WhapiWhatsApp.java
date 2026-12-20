@@ -22,7 +22,6 @@ public class WhapiWhatsApp implements iWhatsAppProvider {
     private String apiToken;
 
     private static final String API_URL_TEXT = "https://gate.whapi.cloud/messages/text";
-    private static final String API_URL_DOCUMENT = "https://gate.whapi.cloud/messages/document";
 
     private final RestTemplate restTemplate;
 

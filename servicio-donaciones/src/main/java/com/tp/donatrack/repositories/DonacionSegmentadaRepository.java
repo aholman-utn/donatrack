@@ -3,10 +3,13 @@ package com.tp.donatrack.repositories;
 import com.tp.donatrack.domain.bien.CategoriaBien;
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.donacion.EstadoDonacionSegmentada;
+import com.tp.donatrack.domain.donacion.FotoEntrega;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DonacionSegmentadaRepository extends JpaRepository<DonacionSegmentada, Long> {
@@ -91,4 +94,31 @@ public interface DonacionSegmentadaRepository extends JpaRepository<DonacionSegm
     List<DonacionSegmentada> findByDonanteIdAndEstadoAndCategoriaBien(Long donanteId, EstadoDonacionSegmentada estado, CategoriaBien categoriaBien);
 
     List<DonacionSegmentada> findByCategoriaBien(CategoriaBien categoriaBien);
+
+    interface FotoEntregaPublicaProjection {
+        Long getId();
+        String getFotoUrl();
+        String getSubcategoria();
+        CategoriaBien getCategoria();
+        String getEntidad();
+        int getCantidad();
+    }
+
+    @Query("""
+        SELECT
+            s.id AS id,
+            MIN(f.fotoUrl) AS fotoUrl,
+            sc.descripcion AS subcategoria,
+            s.categoriaBien AS categoria,
+            s.entidadBeneficiariaNombre AS entidad,
+            s.cantidad AS cantidad
+        FROM DonacionSegmentada s
+        JOIN s.fotosEntrega f
+        LEFT JOIN s.subCategoria sc
+        GROUP BY s.id, sc.descripcion, s.categoriaBien, s.entidadBeneficiariaNombre, s.cantidad
+        ORDER BY s.id DESC
+    """)
+    List<FotoEntregaPublicaProjection> findFotosEntregasPublicas();
+
+    Optional<DonacionSegmentada> findByComprobanteRecepcionDonacion_Id(String comprobanteId);
 }

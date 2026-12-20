@@ -4,6 +4,7 @@ import com.tp.donatrack.domain.donacion.Donacion;
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.donacion.EstadoDonacion;
 import com.tp.donatrack.domain.donacion.EstadoDonacionSegmentada;
+import com.tp.donatrack.dtos.ResumenSegmentoDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -90,4 +91,21 @@ public interface DonacionRepository extends JpaRepository<Donacion, Long> {
     default void clear() {
         deleteAll();
     }
+
+    @Query("""
+        SELECT new com.tp.donatrack.dtos.ResumenSegmentoDTO(
+            s.id,
+            COALESCE(MIN(b.descripcion), sc.descripcion, 'Donación segmentada'),
+            COALESCE(sc.descripcion, ''),
+            '',
+            COALESCE(s.entidadBeneficiariaNombre, ''),
+            s.cantidad
+        )
+        FROM DonacionSegmentada s
+        LEFT JOIN s.subCategoria sc
+        LEFT JOIN s.bienes b
+        WHERE s.id IN :ids
+        GROUP BY s.id, sc.descripcion, s.entidadBeneficiariaNombre, s.cantidad
+    """)
+    List<ResumenSegmentoDTO> findResumenByIds(@Param("ids") List<Long> ids);
 }

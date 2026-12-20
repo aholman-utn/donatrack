@@ -4,7 +4,9 @@ import com.tp.donatrack.domain.entidad.EntidadBeneficiaria;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repositorio de {@link EntidadBeneficiaria}.
@@ -42,4 +44,8 @@ public interface EntidadBeneficiariaRepository extends JpaRepository<EntidadBene
         }
         return findById(id).orElse(null);
     }
+
+    List<EntidadBeneficiaria> findByDatosDeEntidad_IdIn(Collection<Long> ids);
+    /** Busca por id de la persona jurídica, que es lo que guarda DonacionSegmentada.entidadBeneficiariaAsignadaId. */
+    Optional<EntidadBeneficiaria> findByDatosDeEntidadId(Long personaJuridicaId);
 }

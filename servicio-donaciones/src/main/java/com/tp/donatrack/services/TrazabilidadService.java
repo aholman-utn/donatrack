@@ -236,11 +236,19 @@ public class TrazabilidadService {
         Donacion donacion = buscarDonacionPorDonacionSegmentada(segmentada);
         EntidadBeneficiaria entidad = entidadAsignada(segmentada);
 
+        String nombreDonante = (donacion != null && donacion.getDonante() != null)
+                ? donacion.getDonante().getNombreCompleto()
+                : "Anónimo";
+
+        String nombreEntidad = (entidad != null && entidad.getDatosDeEntidad() != null)
+                ? entidad.getDatosDeEntidad().getRazonSocial()
+                : "Entidad Desconocida";
+
         ComprobanteRecepcionDonacion comprobante = ComprobanteRecepcionDonacion.builder()
                 .donacionSegmentadaId(segmentada.getId())
-                .nombreDonante(donacion != null ? donacion.getDonante().getNombreCompleto() : "Anónimo")
-                .nombreEntidad(entidad != null ? entidad.getDatosDeEntidad().getRazonSocial() : "Entidad Desconocida")
-                .fechaEntrega(fechaEntrega != null ? fechaEntrega : java.time.LocalDateTime.now())
+                .nombreDonante(nombreDonante)
+                .nombreEntidad(nombreEntidad)
+                .fechaEntrega(fechaEntrega != null ? fechaEntrega : LocalDateTime.now())
                 .detallesLogistica(detallesLogistica != null ? detallesLogistica : "Pendiente de sincronizar")
                 .build();
 
@@ -248,9 +256,7 @@ public class TrazabilidadService {
         comprobanteRepository.save(comprobante);
 
         segmentada.setComprobanteRecepcionDonacion(comprobante);
-        // La recepción llega desde el listener de RabbitMQ, fuera del flujo HTTP.
-        // Guardar la donación raíz persiste tanto el nuevo estado/historial del
-        // segmento como la relación con el comprobante en todos los repositorios.
+
         if (donacion != null) {
             donacionRepository.save(donacion);
         }
@@ -317,29 +323,43 @@ public class TrazabilidadService {
      * @param justificacion motivo por el cual no se pudo entregar
      */
     public void notificarEntregaNoSatisfactoria(DonacionSegmentada segmentada, String justificacion) {
-        Donacion donacion = buscarDonacionPorDonacionSegmentada(segmentada);
-        if (donacion == null) return;
+        if (segmentada == null) {
+            logger.warn("[NOTIF-FALLIDA] ABORTA: segmentada == null");
+            return;
+        }
 
         String categoria = segmentada.getSubCategoria() != null
                 ? segmentada.getSubCategoria().getDescripcion()
                 : "donación";
 
-        if (donacion.getDonante() != null) {
-            Donante donante = donacion.getDonante();
-            String contacto = donante.getPersona().getContactoPredeterminado();
-            TipoNotificador medio = donante.getPersona().getTipoNotificadorPreferido();
+        if (segmentada.getDonanteId() != null) {
+            Donante donante = donanteRepository.findById(segmentada.getDonanteId()).orElse(null);
+            if (donante != null && donante.getPersona() != null) {
+                String contacto = donante.getPersona().getContactoPredeterminado();
+                TipoNotificador medio = donante.getPersona().getTipoNotificadorPreferido();
 
-            if (contacto != null) {
-                String asunto = "Hubo un problema con la entrega de tu donación";
-                String mensaje = String.format(
-                        "Hola %s, lamentamos informarte que la entrega de tu donación de %s no pudo completarse. Motivo: %s. La donación fue devuelta al depósito y se intentará nuevamente.",
-                        donante.getNombreCompleto(), categoria, justificacion);
-                enviarNotificacionSegura(medio, contacto, mensaje, asunto, donante.getPersona().getId());
+                if (contacto != null) {
+                    String asunto = "Hubo un problema con la entrega de tu donación";
+                    String mensaje = String.format(
+                            "Hola %s, lamentamos informarte que la entrega de tu donación de %s no pudo completarse. Motivo: %s. La donación fue devuelta al depósito.",
+                            donante.getNombreCompleto(), categoria, justificacion);
+                    enviarNotificacionSegura(medio, contacto, mensaje, asunto, donante.getPersona().getId());
+                } else {
+                    logger.warn("[NOTIF-FALLIDA] SKIP DONANTE: contacto == null (donanteId={})", segmentada.getDonanteId());
+                }
+            } else {
+                logger.warn("[NOTIF-FALLIDA] SKIP DONANTE: no encontrado (donanteId={})", segmentada.getDonanteId());
             }
+        } else {
+            logger.warn("[NOTIF-FALLIDA] SKIP DONANTE: segmentada.donanteId == null (segmentadaId={})", segmentada.getId());
         }
 
-        if (segmentada.getEntidadBeneficiariaAsignadaId() != null) {
-            EntidadBeneficiaria entidad = entidadBeneficiariaRepository.find(segmentada.getEntidadBeneficiariaAsignadaId());
+        Long personaJuridicaId = segmentada.getEntidadBeneficiariaAsignadaId();
+        if (personaJuridicaId != null) {
+            EntidadBeneficiaria entidad = entidadBeneficiariaRepository
+                    .findByDatosDeEntidadId(personaJuridicaId)
+                    .orElse(null);
+
             if (entidad != null && entidad.getDatosDeEntidad() != null) {
                 String contactoEntidad = entidad.getDatosDeEntidad().getContactoPredeterminado();
                 TipoNotificador medioEntidad = entidad.getDatosDeEntidad().getTipoNotificadorPreferido();
@@ -350,8 +370,14 @@ public class TrazabilidadService {
                             "La donación de %s no pudo ser entregada. Motivo: %s. Se intentará realizar una nueva entrega próximamente.",
                             categoria, justificacion);
                     enviarNotificacionSegura(medioEntidad, contactoEntidad, mensaje, asunto, entidad.getDatosDeEntidad().getId());
+                } else {
+                    logger.warn("[NOTIF-FALLIDA] SKIP ENTIDAD: contacto == null (personaJuridicaId={})", personaJuridicaId);
                 }
+            } else {
+                logger.warn("[NOTIF-FALLIDA] SKIP ENTIDAD: no encontrada por datosDeEntidad.id={}", personaJuridicaId);
             }
+        } else {
+            logger.warn("[NOTIF-FALLIDA] SKIP ENTIDAD: entidadBeneficiariaAsignadaId == null (segmentadaId={})", segmentada.getId());
         }
     }
 
@@ -403,10 +429,11 @@ public class TrazabilidadService {
     private EntidadBeneficiaria entidadAsignada(DonacionSegmentada segmento) {
         Long id = segmento.getEntidadBeneficiariaAsignadaId();
         if (id == null) return null;
-        if (segmento.getRutaLogisticaId() == null) return entidadBeneficiariaRepository.find(id);
-        return entidadBeneficiariaRepository.findAllByDatosDeEntidadIdIn(List.of(id)).stream().findFirst().orElse(null);
+        return entidadBeneficiariaRepository.findAllByDatosDeEntidadIdIn(List.of(id))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
-
     /**
      * La entidad informa que no recibió una donación en traslado. Queda en NO_RECIBIDA
      * para que administración revise el caso, y se avisa al donante.

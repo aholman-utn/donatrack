@@ -16,10 +16,6 @@ public class JwtService {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    public String generarToken(String email, Role role, Long donanteId) {
-        return firmar(email, role.name(), donanteId, null, 86_400_000);
-    }
-
     public String generarToken(String email, Role role, Long donanteId, Long entidadId) {
         return firmar(email, role.name(), donanteId, entidadId, 86_400_000);
     }

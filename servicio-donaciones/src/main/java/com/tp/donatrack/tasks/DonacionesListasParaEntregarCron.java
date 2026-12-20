@@ -1,37 +1,40 @@
 package com.tp.donatrack.tasks;
+
+import com.tp.commons.dtos.logistica.DonacionSegmentadaListaParaEntregarALogisticaDTO;
 import com.tp.donatrack.clients.LogisticaQueueClient;
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.donacion.EstadoDonacionSegmentada;
 import com.tp.donatrack.domain.entidad.EntidadBeneficiaria;
-import com.tp.commons.dtos.logistica.DonacionSegmentadaListaParaEntregarALogisticaDTO;
+import com.tp.donatrack.domain.persona.Persona;
+import com.tp.donatrack.domain.ubicacion.Direccion;
 import com.tp.donatrack.services.DonacionService;
 import com.tp.donatrack.services.EntidadBeneficiariaService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class DonacionesListasParaEntregarCron {
     private static final Logger logger = LoggerFactory.getLogger(DonacionesListasParaEntregarCron.class);
+    private static final int LIMITE_LOTE = 100;
 
     private final EntidadBeneficiariaService entidadBeneficiariaService;
     private final DonacionService donacionService;
     private final LogisticaQueueClient logisticaQueueClient;
 
-    /**
-     * Cuando es {@code true}, el procesamiento se dispara una vez apenas la
-     * aplicación termina de arrancar, sin esperar al horario del cron. Pensado
-     * para pruebas manuales; en producción debe quedar en {@code false}.
-     */
     @Value("${donatrack.cron.donaciones-listas.ejecutar-al-iniciar:false}")
     private boolean ejecutarAlIniciar;
 
@@ -45,11 +48,6 @@ public class DonacionesListasParaEntregarCron {
         this.logisticaQueueClient = logisticaQueueClient;
     }
 
-    /**
-     * Dispara el procesamiento una sola vez apenas la aplicación está lista,
-     * solo si {@code donatrack.cron.donaciones-listas.ejecutar-al-iniciar=true}.
-     * Permite probar la publicación en la cola sin esperar al horario del cron.
-     */
     @EventListener(ApplicationReadyEvent.class)
     public void ejecutarAlIniciarSiCorresponde() {
         if (!ejecutarAlIniciar) {
@@ -60,60 +58,53 @@ public class DonacionesListasParaEntregarCron {
         enviarDonacionesListasParaEntregar();
     }
 
-    // Se ejecuta todos los días a las 8:00 AM.
-    // La expresión se externaliza para poder acelerarla en pruebas sin tocar el código:
-    //   $env:DONATRACK_CRON_DONACIONESLISTAS = "0 * * * * *"
-    @Scheduled(cron = "${donatrack.cron.donaciones-listas:0 0 8 * * *}")
+    @Transactional
+    @Scheduled(cron = "${donatrack.cron.donaciones-listas:0/15 * * * * *}")
     public void enviarDonacionesListasParaEntregar() {
         logger.info("Iniciando procesamiento de cron para donaciones listas para entregar...");
 
-        List<DonacionSegmentada> donacionesListasParaEntregar =
-                donacionService.obtenerDonacionesSegmentadas(EstadoDonacionSegmentada.LISTA_PARA_ENTREGAR, 100);
+        List<DonacionSegmentada> donacionesListasParaEntregar = new ArrayList<>(
+                donacionService.obtenerDonacionesSegmentadas(EstadoDonacionSegmentada.LISTA_PARA_ENTREGAR, LIMITE_LOTE)
+        );
+
+        int restantes = LIMITE_LOTE - donacionesListasParaEntregar.size();
+        if (restantes > 0) {
+            donacionesListasParaEntregar.addAll(
+                    donacionService.obtenerDonacionesSegmentadas(EstadoDonacionSegmentada.ASIGNACION_REALIZADA, restantes)
+            );
+        }
 
         if (donacionesListasParaEntregar.isEmpty()) {
-            logger.info("No se encontraron donaciones listas para entregar.");
+            logger.info("No se encontraron donaciones listas para entregar ni con asignación realizada.");
             return;
         }
 
-        Set<Long> idsEntidades = donacionesListasParaEntregar.stream()
+        Set<Long> idsPersonasJuridicas = donacionesListasParaEntregar.stream()
                 .map(DonacionSegmentada::getEntidadBeneficiariaAsignadaId)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        List<EntidadBeneficiaria> entidades = entidadBeneficiariaService.listarPorIds(idsEntidades);
+        List<EntidadBeneficiaria> entidades = entidadBeneficiariaService.listarPorPersonaJuridicaIds(idsPersonasJuridicas);
 
-        Map<Long, EntidadBeneficiaria> mapaEntidades = entidades.stream()
-                .filter(entidad -> entidad.getDatosDeEntidad() != null)
-                .collect(Collectors.toMap(
-                        entidad -> entidad.getDatosDeEntidad().getId(),
-                        entidad -> entidad
-                ));
+        Map<Long, EntidadBeneficiaria> mapaEntidades = new HashMap<>();
+        for (EntidadBeneficiaria entidad : entidades) {
+            indexarEntidad(mapaEntidades, entidad);
+        }
 
-
-        // Solo se envían las que tienen una dirección de entrega resoluble.
-        // Se separa el filtro del mapeo para poder transicionar exactamente las mismas
-        // que se enviaron: marcar una que no viajó la dejaría trabada en EN_PLANIFICACION.
         List<DonacionSegmentada> segmentadasAEnviar = donacionesListasParaEntregar.stream()
-                .filter(segmentada -> {
-                    EntidadBeneficiaria entidad = mapaEntidades.get(segmentada.getEntidadBeneficiariaAsignadaId());
-
-                    if (
-                        entidad == null ||
-                        entidad.getDatosDeEntidad() == null ||
-                        entidad.getDatosDeEntidad().getDireccion() == null
-                    ) {
-                        return false;
-                    }
-
-                    String direccionTexto = entidad.getDatosDeEntidad().getDireccion().getDireccion();
-
-                    return direccionTexto != null && !direccionTexto.isBlank();
-                })
+                .filter(segmentada -> resolverDireccion(mapaEntidades.get(segmentada.getEntidadBeneficiariaAsignadaId())) != null)
                 .toList();
 
         int descartadas = donacionesListasParaEntregar.size() - segmentadasAEnviar.size();
         if (descartadas > 0) {
-            logger.warn("Se descartaron {} donaciones segmentadas por no tener dirección de entrega. "
-                    + "Quedan en LISTA_PARA_ENTREGAR para el próximo ciclo.", descartadas);
+            List<Long> sinMatch = donacionesListasParaEntregar.stream()
+                    .filter(s -> resolverDireccion(mapaEntidades.get(s.getEntidadBeneficiariaAsignadaId())) == null)
+                    .map(DonacionSegmentada::getEntidadBeneficiariaAsignadaId)
+                    .distinct()
+                    .toList();
+            logger.warn("Se descartaron {} donaciones segmentadas por no tener dirección de entrega válida "
+                            + "(entidadBeneficiariaAsignadaId sin dirección: {}). Quedan en su estado actual para el próximo ciclo.",
+                    descartadas, sinMatch);
         }
 
         if (segmentadasAEnviar.isEmpty()) {
@@ -124,8 +115,7 @@ public class DonacionesListasParaEntregarCron {
         List<DonacionSegmentadaListaParaEntregarALogisticaDTO> bodyEnvio = segmentadasAEnviar.stream()
                 .map(segmentada -> {
                     EntidadBeneficiaria entidad = mapaEntidades.get(segmentada.getEntidadBeneficiariaAsignadaId());
-
-                    String direccionTexto = entidad.getDatosDeEntidad().getDireccion().getDireccion();
+                    String direccionTexto = resolverDireccion(entidad);
 
                     return new DonacionSegmentadaListaParaEntregarALogisticaDTO(
                             segmentada.getId(),
@@ -140,9 +130,10 @@ public class DonacionesListasParaEntregarCron {
             this.logisticaQueueClient.enviarLoteDonaciones(bodyEnvio);
             logger.info("Se enviaron exitosamente {} donaciones.", bodyEnvio.size());
 
-            // Solo se transicionan las que efectivamente se enviaron.
-            // Si el publish falla, no se ejecuta y quedan disponibles para el próximo ciclo.
             for (DonacionSegmentada segmentada : segmentadasAEnviar) {
+                if (segmentada.getEstado().isAsignada()) {
+                    segmentada.listarParaEntrega("Sistema (Cron)");
+                }
                 segmentada.solicitarPlanificacion("Sistema (Cron)");
             }
         } catch (Exception e) {
@@ -150,5 +141,33 @@ public class DonacionesListasParaEntregarCron {
         }
 
         logger.info("Fin del procesamiento del cron..");
+    }
+
+    private static void indexarEntidad(Map<Long, EntidadBeneficiaria> mapa, EntidadBeneficiaria entidad) {
+        if (entidad == null) {
+            return;
+        }
+        if (entidad.getDatosDeEntidad() != null && entidad.getDatosDeEntidad().getId() != null) {
+            mapa.putIfAbsent(entidad.getDatosDeEntidad().getId(), entidad);
+        }
+    }
+
+    private static String resolverDireccion(EntidadBeneficiaria entidad) {
+        if (entidad == null) {
+            return null;
+        }
+        return resolverDireccionPersona(entidad.getDatosDeEntidad());
+    }
+
+    private static String resolverDireccionPersona(Persona persona) {
+        if (persona == null || persona.getDireccion() == null) {
+            return null;
+        }
+        Direccion direccion = persona.getDireccion();
+        String texto = direccion.getDireccion();
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        return texto.trim();
     }
 }

@@ -4,6 +4,7 @@ import com.tp.commons.dtos.incentivos.IndicadoresDonanteDTO;
 import com.tp.commons.dtos.notificador.NotificacionRequestDTO;
 import com.tp.donatrack.domain.donacion.DonacionSegmentada;
 import com.tp.donatrack.domain.donante.Donante;
+import com.tp.donatrack.dtos.ResumenSegmentoDTO;
 import com.tp.donatrack.repositories.DonacionRepository;
 import com.tp.donatrack.services.DonanteService;
 import org.springframework.http.ResponseEntity;
@@ -74,6 +75,16 @@ public class DonacionSegmentadaController {
         responseDTO.setAsunto(null);
 
         return ResponseEntity.ok(responseDTO);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ResumenSegmentoDTO>> listarResumenPorIds(
+            @RequestParam("ids") List<Long> ids
+    ) {
+        if (ids == null || ids.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        return ResponseEntity.ok(donacionRepository.findResumenByIds(ids.stream().distinct().toList()));
     }
 }
 

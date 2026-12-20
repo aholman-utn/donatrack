@@ -41,7 +41,7 @@ public class Donacion {
     @Column(name = "id_donacion")
     private Long id;
 
-    @ManyToOne(cascade = CascadeType.ALL)
+    @ManyToOne
     @JoinColumn(name = "id_donante")
     private Donante donante;
 
