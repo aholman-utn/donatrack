@@ -65,10 +65,14 @@ public class PortalDonanteController {
         Donante donante = titular(jwt);
         donante.getPersona().setFechaUltimaInteraccion(LocalDateTime.now());
         boolean humana = donante.getPersona() instanceof PersonaHumana;
+        int misiones = donante.getPerfil().getTotalMisionesCompletadas();
+        int entregas = donante.getPerfil().getTotalDonacionesExitosas();
+        // Sin actividad no hay puesto: evita que todos los inactivos aparezcan empatados.
+        Long ranking = misiones == 0 && entregas == 0
+                ? null
+                : donantes.contarDonantesMejorPosicionados(misiones, entregas) + 1;
         return new Resumen(donante.getNombreCompleto(), humana, servicio.obtenerMetricas(donante.getId()),
-                humana ? servicio.obtenerPerfilDonante(donante.getId()) : null,
-                donantes.contarDonantesMejorPosicionados(donante.getPerfil().getTotalMisionesCompletadas(),
-                        donante.getPerfil().getTotalDonacionesExitosas()) + 1);
+                humana ? servicio.obtenerPerfilDonante(donante.getId()) : null, ranking);
     }
 
     @GetMapping("/me/donaciones")
@@ -164,7 +168,7 @@ public class PortalDonanteController {
     }
 
     public record Resumen(String nombre, boolean humana, MetricasActividadDTO metricas,
-                          PerfilDonanteDTO perfil, long ranking) {}
+                          PerfilDonanteDTO perfil, Long ranking) {}
     public record DonacionPropia(Long id, String descripcion, Date fechaIngreso, List<Segmento> segmentos) {}
     public record Segmento(Long id, String estado, String categoria, String subcategoria,
                            List<Evento> eventos, ComprobanteRecepcionDonacion comprobante) {}
