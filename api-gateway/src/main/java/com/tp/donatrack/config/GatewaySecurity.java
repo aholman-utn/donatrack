@@ -25,6 +25,8 @@ public class GatewaySecurity {
         http.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .pathMatchers("/api/comprobantes/**").permitAll()
+                        .pathMatchers("/img/**").permitAll()
                         .pathMatchers("/api/auth/**").permitAll()
                         .pathMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Documentacion de la API: Swagger UI del gateway, que reune la de todos los servicios.

@@ -30,7 +30,7 @@ public class GlobalCorsConfig {
         Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
-                .forEach(config::addAllowedOrigin);
+                .forEach(config::addAllowedOriginPattern);
 
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
