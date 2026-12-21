@@ -76,6 +76,10 @@ public class DonacionService {
                     primeraSegmentada,
                     List.of("CANTIDAD_BIENES", "MESES_CONSECUTIVOS", "CATEGORIAS_DISTINTAS", "ENTREGAS_EXITOSAS_TOTALES"));
 
+            int totalBienesDonacion = (donacion.getBienes() != null && !donacion.getBienes().isEmpty())
+                    ? donacion.getBienes().size()
+                    : (ind.getCantidadBienesTotal() != null ? ind.getCantidadBienesTotal() : 0);
+
             EvaluarEventoDonacionRequest req = EvaluarEventoDonacionRequest.newBuilder()
                     .setEventId("donacion-reg-" + donacion.getId())
                     .setTipoEvento(TipoEventoDonacionProto.DONACION_REGISTRADA)
@@ -84,7 +88,7 @@ public class DonacionService {
                     .setFechaEvento(java.time.LocalDate.now().toString())
                     .setNombreDonante(donante.getNombreCompleto() != null ? donante.getNombreCompleto() : "")
                     .setIndicadores(IndicadoresDonanteProto.newBuilder()
-                            .setCantidadBienesTotal(ind.getCantidadBienesTotal() != null ? ind.getCantidadBienesTotal() : 0)
+                            .setCantidadBienesTotal(totalBienesDonacion)
                             .setCantidadCategoriasUnicas(ind.getCantidadCategoriasUnicas() != null ? ind.getCantidadCategoriasUnicas() : 0)
                             .setMesesConsecutivosRacha(ind.getMesesConsecutivosRacha() != null ? ind.getMesesConsecutivosRacha() : 0)
                             .setCantidadDonacionesEntregadas(ind.getCantidadDonacionesEntregadas() != null ? ind.getCantidadDonacionesEntregadas() : 0)
@@ -92,8 +96,9 @@ public class DonacionService {
                     .build();
 
             var resp = incentivosGrpcClient.evaluarEventoDonacion(req);
-            logger.info("[gRPC] EvaluarEventoDonacion tipo=DONACION_REGISTRADA donanteId={} misionCumplida={}",
-                    donante.getId(), resp.isMisionCumplida());
+            donanteService.aplicarEvaluacionMision(donante.getId(), resp);
+            logger.info("[gRPC] EvaluarEventoDonacion tipo=DONACION_REGISTRADA donanteId={} misionCumplida={} progreso={}",
+                    donante.getId(), resp.isMisionCumplida(), resp.getNuevoProgreso());
         } catch (Exception e) {
             logger.warn("[gRPC] Error en EvaluarEventoDonacion DONACION_REGISTRADA donanteId={}: {}",
                     donante.getId(), e.getMessage());

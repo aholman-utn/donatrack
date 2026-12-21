@@ -5,6 +5,8 @@ import com.tp.commons.dtos.notificador.NotificacionRequestDTO;
 import com.tp.donatrack.notificaciones.domain.entities.Notificacion;
 import com.tp.donatrack.notificaciones.domain.entities.iNotificador;
 import com.tp.donatrack.notificaciones.repositories.NotificacionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -14,6 +16,7 @@ import java.util.Optional;
 
 @Service
 public class NotificacionService {
+    private static final Logger logger = LoggerFactory.getLogger(NotificacionService.class);
     private final NotificacionRepository notificacionRepository;
     private final List<iNotificador> notificadores;
 
@@ -41,7 +44,7 @@ public class NotificacionService {
             notificacion.setEnviado(true);
 
         } catch (Exception e) {
-            System.err.println("Error al enviar notificación: " + e.getMessage());
+            logger.error("Error al enviar notificación vía {} a {}: {}", body.getMedio(), body.getDestinatario(), e.getMessage());
         }
         this.guardarEnBaseDeDatos(notificacion);
     }

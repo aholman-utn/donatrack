@@ -40,10 +40,11 @@ public class VonageSMSProvider implements iSMSProvider {
 
     @Override
     public void enviarSMS(String numero, String mensaje) {
-        logger.info(">>> Enviando SMS via Vonage a: {} desde: {}", numero, fromNumber);
+        String numeroLimpio = numero != null ? numero.replaceAll("[^0-9]", "") : "";
+        logger.info(">>> Enviando SMS via Vonage a: {} desde: {}", numeroLimpio, fromNumber);
 
         try {
-            TextMessage textMessage = new TextMessage(fromNumber, numero, mensaje);
+            TextMessage textMessage = new TextMessage(fromNumber, numeroLimpio, mensaje);
             SmsSubmissionResponse response = vonageClient.getSmsClient().submitMessage(textMessage);
 
             MessageStatus status = response.getMessages().get(0).getStatus();

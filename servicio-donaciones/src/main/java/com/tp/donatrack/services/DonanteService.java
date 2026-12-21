@@ -601,4 +601,25 @@ public class DonanteService {
         donanteRepository.update(donante);
         logger.info("Progreso de racha reseteado para donante ID: {}", donanteId);
     }
+
+    public void aplicarEvaluacionMision(Long donanteId, EvaluacionMisionResponseDTO respuesta) {
+        if (donanteId == null || respuesta == null) return;
+        Donante donante = buscarDonantePorId(donanteId);
+        if (donante == null) return;
+        var perfil = donante.getPerfil();
+        if (respuesta.getInsigniaGanada() != null && respuesta.getInsigniaGanada().getTitulo() != null) {
+            perfil.getInsigniasGanadas().add(respuesta.getInsigniaGanada().getTitulo());
+        }
+        if (respuesta.isMisionCumplida()) {
+            perfil.setTotalMisionesCompletadas(perfil.getTotalMisionesCompletadas() + 1);
+        }
+        if (respuesta.isSubioDeCategoria() && respuesta.getNuevoNivel() != null) {
+            perfil.setNivelDonante(respuesta.getNuevoNivel());
+        }
+        if (respuesta.getNuevoProgreso() != null) {
+            perfil.setProgreso(respuesta.getNuevoProgreso());
+        }
+        perfil.setMisionActualId(respuesta.getSiguienteMisionId());
+        donanteRepository.update(donante);
+    }
 }

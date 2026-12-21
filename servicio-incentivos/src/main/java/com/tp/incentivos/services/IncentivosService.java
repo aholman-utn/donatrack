@@ -167,7 +167,9 @@ public class IncentivosService {
             case DONACION_REGISTRADA -> (misionActual instanceof MisionRacha
                     || misionActual instanceof MisionCompletitud
                     || misionActual instanceof MisionHabilDonador);
-            case ENTREGA_CONFIRMADA -> (misionActual instanceof MisionDonacionesExitosas);
+            case ENTREGA_CONFIRMADA -> (misionActual instanceof MisionDonacionesExitosas
+                    || misionActual instanceof MisionCompletitud
+                    || misionActual instanceof MisionRacha);
             default -> false;
         };
 

@@ -4,7 +4,7 @@ import com.tp.donatrack.notificaciones.domain.notificadores.email.iEmailProvider
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Component
-@ConditionalOnProperty(name = "resend.api.key", matchIfMissing = false)
+@ConditionalOnExpression("!'${resend.api.key:disabled}'.trim().isEmpty() && !'${resend.api.key:disabled}'.equalsIgnoreCase('disabled')")
 public class Resend implements iEmailProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(Resend.class);
@@ -56,6 +56,7 @@ public class Resend implements iEmailProvider {
                 logger.info("Email enviado exitosamente a {}. Respuesta: {}", destinatario, response.getBody());
             } else {
                 logger.warn("Resend respondió con código no exitoso: {}", response.getStatusCode());
+                throw new RuntimeException("Resend respondió con código " + response.getStatusCode());
             }
 
         } catch (Exception e) {
