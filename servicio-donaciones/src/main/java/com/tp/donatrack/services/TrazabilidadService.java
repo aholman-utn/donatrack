@@ -480,7 +480,7 @@ public class TrazabilidadService {
             String contacto = donante.getPersona().getContactoPredeterminado();
             if (contacto != null) {
                 String mensaje = String.format(
-                        "Hola %s, tu donación de %s fue asignada a %s. Te avisaremos cuando salga hacia su destino.",
+                        "Hola %s, tu donación de %s fue asignada a %s.",
                         donante.getNombreCompleto(), categoria, razonSocial);
                 enviarNotificacionSegura(donante.getPersona().getTipoNotificadorPreferido(), contacto, mensaje,
                         "Tu donación ya tiene destino", donante.getPersona().getId());
