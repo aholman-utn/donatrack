@@ -2,6 +2,7 @@ package com.tp.donatrack.logistica.domain;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @Document(collection = "rutas")
+@CompoundIndex(name = "idx_ruta_panel_fecha", def = "{'panelListo': 1, 'fechaCreacion': -1}")
 public class Ruta {
     @Id
     private String id = null;

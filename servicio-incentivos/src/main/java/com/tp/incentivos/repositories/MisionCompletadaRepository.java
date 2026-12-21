@@ -17,4 +17,7 @@ public interface MisionCompletadaRepository extends JpaRepository<MisionCompleta
             LocalDateTime inicio, LocalDateTime finExclusivo);
 
     List<MisionCompletada> findByDonanteIdOrderByFechaCompletadoDesc(Long donanteId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT m.donanteId, COUNT(m) FROM MisionCompletada m GROUP BY m.donanteId")
+    List<Object[]> contarPorDonante();
 }

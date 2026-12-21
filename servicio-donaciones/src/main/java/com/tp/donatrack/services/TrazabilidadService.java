@@ -503,10 +503,10 @@ public class TrazabilidadService {
      * Busca la donación padre que contiene una donación segmentada dada.
      */
     private Donacion buscarDonacionPorDonacionSegmentada(DonacionSegmentada segmentada) {
-        return donacionRepository.findAll().stream()
-                .filter(d -> d.getDonacionesSegmentadas().contains(segmentada))
-                .findFirst()
-                .orElse(null);
+        if (segmentada == null || segmentada.getId() == null) {
+            return null;
+        }
+        return donacionRepository.findDonacionByDonacionesSegmentadaId(segmentada.getId());
     }
 
     /**

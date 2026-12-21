@@ -283,7 +283,7 @@ public class DonanteService {
     public List<DonanteInactivoDTO> obtenerDonantesSinInteraccionMasDeDias(int dias) {
         LocalDateTime fechaLimite = LocalDateTime.now().minusDays(dias);
 
-        return donanteRepository.findAll().stream()
+        return donanteRepository.findPosiblesInactivos(fechaLimite).stream()
                 .filter(donante -> donante.getPersona() != null &&
                         donante.getPersona().getMedioPredeterminado() != null &&
                         !donante.getPersona().getMedioPredeterminado().isEmpty() &&
@@ -568,7 +568,7 @@ public class DonanteService {
     }
 
     public List<com.tp.commons.dtos.incentivos.DonanteRachaDTO> obtenerDonantesConMisionActual() {
-        return donanteRepository.findAll().stream()
+        return donanteRepository.findConMisionActual().stream()
                 .filter(d -> d.getPerfil() != null && d.getPerfil().getMisionActualId() != null)
                 .map(d -> com.tp.commons.dtos.incentivos.DonanteRachaDTO.builder()
                         .donanteId(d.getPersona().getId())

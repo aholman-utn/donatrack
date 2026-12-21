@@ -27,8 +27,8 @@ public class ServicioRanking {
     }
 
     public List<RankingItemDTO> obtenerRankingCompleto() {
-        Map<Long, Long> misionesPorDonante = misionCompletadaRepository.findAll().stream()
-                .collect(Collectors.groupingBy(MisionCompletada::getDonanteId, Collectors.counting()));
+        Map<Long, Long> misionesPorDonante = misionCompletadaRepository.contarPorDonante().stream()
+                .collect(Collectors.toMap(f -> ((Number) f[0]).longValue(), f -> ((Number) f[1]).longValue()));
 
         List<DonanteProyeccion> donantes = donanteProyeccionRepository.findAll();
 

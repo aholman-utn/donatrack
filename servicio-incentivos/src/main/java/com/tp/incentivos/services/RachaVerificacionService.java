@@ -44,23 +44,25 @@ public class RachaVerificacionService {
     @Transactional
     public void verificarRachasDonantes() {
         logger.info("Iniciando verificación diaria de rachas sobre proyección local...");
-        List<DonanteProyeccion> donantes = donanteProyeccionRepository.findAll();
+        List<DonanteProyeccion> donantes = donanteProyeccionRepository.findByFechaUltimaDonacionIsNotNull();
+        java.util.Map<String, Optional<Mision>> cacheMisiones = new java.util.HashMap<>();
 
         for (DonanteProyeccion donante : donantes) {
             try {
-                verificarRachaDonante(donante);
+                verificarRachaDonante(donante, cacheMisiones);
             } catch (Exception e) {
                 logger.error("Error al verificar racha del donante {}: {}", donante.getDonanteId(), e.getMessage());
             }
         }
     }
 
-    private void verificarRachaDonante(DonanteProyeccion donante) {
+    private void verificarRachaDonante(DonanteProyeccion donante, java.util.Map<String, Optional<Mision>> cacheMisiones) {
         if (donante.getMisionActualId() == null) {
             return;
         }
         Nivel nivel = donante.getNivel() != null ? donante.getNivel() : Nivel.COLABORADOR;
-        Optional<Mision> misionOpt = misionRepository.findById(nivel, donante.getMisionActualId());
+        Optional<Mision> misionOpt = cacheMisiones.computeIfAbsent(nivel.name() + ":" + donante.getMisionActualId(),
+                k -> misionRepository.findById(nivel, donante.getMisionActualId()));
 
         if (misionOpt.isEmpty() || !(misionOpt.get() instanceof MisionRacha)) {
             return;

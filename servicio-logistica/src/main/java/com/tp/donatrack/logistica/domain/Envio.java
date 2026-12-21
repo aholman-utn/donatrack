@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Getter
@@ -20,12 +21,15 @@ public class Envio {
     @Transient
     private Parada parada;
 
+    @Indexed
     private Long donacionSegmentadaId;
 
     private Long entidadBeneficiariaId;
 
+    @Indexed
     private String rutaId;
 
+    @Indexed
     private EstadoEnvio estado;
 
     public void registrarEnDestino() {

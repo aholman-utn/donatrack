@@ -15,6 +15,8 @@ public interface NecesidadRepository extends JpaRepository<NecesidadMaterial, Lo
     /** Devuelve las necesidades de una entidad beneficiaria. */
     List<NecesidadMaterial> findByEntidadBeneficiariaId(Long entidadBeneficiariaId);
 
+    List<NecesidadMaterial> findByEntidadBeneficiariaIdIn(java.util.Collection<Long> entidadBeneficiariaIds);
+
     /** Persiste la necesidad. */
     default NecesidadMaterial create(NecesidadMaterial necesidad) {
         return save(necesidad);

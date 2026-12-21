@@ -73,6 +73,17 @@ public interface DonanteRepository extends JpaRepository<Donante, Long> {
     @Query("SELECT d FROM Donante d ORDER BY d.perfil.totalDonacionesExitosas DESC")
     List<Donante> findTopDonantesRanking();
 
+    @Query("SELECT d FROM Donante d ORDER BY d.perfil.totalDonacionesExitosas DESC, d.id")
+    List<Donante> findTopDonantesRanking(Pageable pagina);
+
+    @Query("SELECT d FROM Donante d JOIN d.persona p WHERE p.fechaUltimaInteraccion IS NOT NULL "
+            + "AND p.fechaUltimaInteraccion < :limite "
+            + "AND (p.fechaAvisoInactividad IS NULL OR p.fechaAvisoInactividad < p.fechaUltimaInteraccion)")
+    List<Donante> findPosiblesInactivos(@Param("limite") java.time.LocalDateTime limite);
+
+    @Query("SELECT d FROM Donante d WHERE d.perfil.misionActualId IS NOT NULL")
+    List<Donante> findConMisionActual();
+
     @Query("SELECT COUNT(d) FROM Donante d WHERE d.perfil.totalMisionesCompletadas > :misiones "
             + "OR (d.perfil.totalMisionesCompletadas = :misiones AND d.perfil.totalDonacionesExitosas > :entregas)")
     long contarDonantesMejorPosicionados(@Param("misiones") int misiones, @Param("entregas") int entregas);

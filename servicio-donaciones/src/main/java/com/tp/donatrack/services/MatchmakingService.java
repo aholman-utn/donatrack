@@ -61,10 +61,13 @@ public class MatchmakingService {
         }
 
         List<EntidadBeneficiaria> todasLasEntidades = entidadBeneficiariaRepository.findAll();
-        todasLasEntidades.forEach(entidad -> {
-            List<NecesidadMaterial> necesidades = necesidadRepository.findByEntidadBeneficiariaId(entidad.getIdEntidadBeneficiaria());
-            entidad.setNececidades(necesidades);
-        });
+        var necesidadesPorEntidad = necesidadRepository
+                .findByEntidadBeneficiariaIdIn(todasLasEntidades.stream()
+                        .map(EntidadBeneficiaria::getIdEntidadBeneficiaria).toList())
+                .stream()
+                .collect(Collectors.groupingBy(NecesidadMaterial::getEntidadBeneficiariaId));
+        todasLasEntidades.forEach(entidad -> entidad.setNececidades(new java.util.ArrayList<>(
+                necesidadesPorEntidad.getOrDefault(entidad.getIdEntidadBeneficiaria(), List.of()))));
 
         ResultadoMatchmaking resultado = servicioMatchmaking.ejecutar(segmentada, todasLasEntidades);
 

@@ -58,6 +58,9 @@ class LogisticaStateIntegrationTest {
         segmento = donacion.getDonacionesSegmentadas().getFirst();
 
         when(repository.findAll()).thenReturn(List.of(donacion));
+        final var segmentoFinal = segmento;
+        when(repository.findSegmentadasByEstado(any(), any())).thenAnswer(inv ->
+                segmentoFinal.getEstado().equals(inv.getArgument(0)) ? List.of(segmentoFinal) : List.of());
         when(repository.findDonacionByDonacionesSegmentadaId(segmento.getId())).thenReturn(donacion);
 
         when(segmentadaRepository.findById(segmento.getId())).thenReturn(Optional.of(segmento));

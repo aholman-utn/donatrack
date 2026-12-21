@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 @Setter
 @Getter
 @Entity
+@Table(name = "notificacion", indexes = @Index(name = "idx_notif_persona_fecha", columnList = "idPersona, fecha"))
 public class Notificacion {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

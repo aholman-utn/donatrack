@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface DonanteProyeccionRepository extends JpaRepository<DonanteProyeccion, Long> {
+    java.util.List<DonanteProyeccion> findByFechaUltimaDonacionIsNotNull();
 }

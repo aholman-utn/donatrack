@@ -47,11 +47,11 @@ public class NotificacionService {
     }
 
     public List<Notificacion> buscar(Long idPersona) {
-        return this.notificacionRepository.findByIdPersonaOrderByFechaDesc(idPersona);
+        return this.notificacionRepository.findTop100ByIdPersonaOrderByFechaDesc(idPersona);
     }
 
     public List<Notificacion> buscarTodas() {
-        return this.notificacionRepository.findAll();
+        return this.notificacionRepository.findTop200ByOrderByFechaDesc();
     }
 
     private Optional<iNotificador> seleccionarNotificador(TipoNotificador medio) {

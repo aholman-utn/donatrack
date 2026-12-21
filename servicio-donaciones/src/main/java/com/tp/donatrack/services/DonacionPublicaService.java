@@ -104,8 +104,9 @@ public class DonacionPublicaService {
     }
 
     private List<DonacionPublicaDTO> entregadas() {
-        List<DonacionSegmentada> segmentadas = donacionRepository.findAll().stream()
-                .flatMap(d -> d.getDonacionesSegmentadas().stream())
+        List<DonacionSegmentada> segmentadas = donacionRepository.findSegmentadasRecientesByEstado(
+                        com.tp.donatrack.domain.donacion.EstadoDonacionSegmentada.ENTREGADA,
+                        org.springframework.data.domain.PageRequest.of(0, 500)).stream()
                 .filter(s -> s.getEstado() != null && ENTREGADA.equals(s.getEstado().getNombre()))
                 .toList();
 

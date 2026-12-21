@@ -278,10 +278,7 @@ public class DonacionService {
 
     public List<DonacionSegmentada> obtenerDonacionesSegmentadas(EstadoDonacionSegmentada estado, Integer limite){
         long limiteFinal = (limite != null) ? Math.min(limite, 100) : 100;
-        return this.donacionRepository.findAll().stream()
-                .flatMap(donacion -> donacion.getDonacionesSegmentadas().stream())
-                .filter(donacionSegmentada -> donacionSegmentada.getEstado().equals(estado))
-                .limit(limiteFinal)
-                .toList();
+        return this.donacionRepository.findSegmentadasByEstado(estado,
+                org.springframework.data.domain.PageRequest.of(0, (int) limiteFinal));
     }
 }

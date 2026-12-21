@@ -56,28 +56,22 @@ public interface DonacionRepository extends JpaRepository<Donacion, Long> {
     List<Donacion> findByEstado(EstadoDonacion estado);
 
     /** Busca una donación segmentada por su id, devolviendo {@code null} si no existe. */
-    default DonacionSegmentada findSegmentadaById(Long segmentadaId) {
-        if (segmentadaId == null) {
-            return null;
-        }
-        return findAll().stream()
-                .flatMap(d -> d.getDonacionesSegmentadas().stream())
-                .filter(ds -> ds.getId() != null && ds.getId().equals(segmentadaId))
-                .findFirst()
-                .orElse(null);
-    }
+    @Query("SELECT s FROM Donacion d JOIN d.donacionesSegmentadas s WHERE s.id = :segmentadaId")
+    DonacionSegmentada findSegmentadaById(@Param("segmentadaId") Long segmentadaId);
 
     /** Devuelve la donación que contiene la segmentada indicada, o {@code null} si no existe. */
-    default Donacion findDonacionByDonacionesSegmentadaId(Long segmentadaId) {
-        if (segmentadaId == null) {
-            return null;
-        }
-        return findAll().stream()
-                .filter(d -> d.getDonacionesSegmentadas().stream()
-                        .anyMatch(ds -> ds.getId() != null && ds.getId().equals(segmentadaId)))
-                .findFirst()
-                .orElse(null);
-    }
+    @Query("SELECT d FROM Donacion d JOIN d.donacionesSegmentadas s WHERE s.id = :segmentadaId")
+    Donacion findDonacionByDonacionesSegmentadaId(@Param("segmentadaId") Long segmentadaId);
+
+    /** Segmentos en un estado dado, del más viejo al más nuevo, acotados por la página. */
+    @Query("SELECT s FROM Donacion d JOIN d.donacionesSegmentadas s WHERE s.estado = :estado ORDER BY s.id")
+    List<DonacionSegmentada> findSegmentadasByEstado(@Param("estado") EstadoDonacionSegmentada estado,
+                                                     Pageable pagina);
+
+    /** Segmentos en un estado dado, del más nuevo al más viejo, acotados por la página. */
+    @Query("SELECT s FROM Donacion d JOIN d.donacionesSegmentadas s WHERE s.estado = :estado ORDER BY s.id DESC")
+    List<DonacionSegmentada> findSegmentadasRecientesByEstado(@Param("estado") EstadoDonacionSegmentada estado,
+                                                              Pageable pagina);
 
     /** Devuelve las donaciones segmentadas en depósito de un donante. */
     default List<DonacionSegmentada> findSegmentadasEnDepositoByDonanteId(Long donanteId) {
